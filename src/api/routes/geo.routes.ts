@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { geoRepository } from '@/infrastructure/repositories/geo.repository';
+import { geoRepository } from '@/infrastructure/db/geo.repository';
 
 const router = Router();
 

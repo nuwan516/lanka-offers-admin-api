@@ -1,0 +1,699 @@
+{
+  "generatedAt": "2026-11-27T01:55:38.578Z",
+  "mode": "AI_SELFTEST_HANDS_ON_NOT_UNIT_TESTS",
+  "llmMeta": {
+    "configuredPrimary": "deepseek",
+    "allowPaidFallback": true,
+    "deepseekLimit": 50,
+    "deepseekEnabled": true,
+    "resolvedProvider": "deepseek",
+    "hasApiKey": true
+  },
+  "banks": [
+    {
+      "bank": "boc",
+      "stamp": "2026-11-27T01-39-47Z",
+      "sampled": 40,
+      "totalInArtifact": 40,
+      "rulePass": 40,
+      "ruleFail": 0,
+      "missingFieldCounts": {},
+      "examples": []
+    },
+    {
+      "bank": "combank",
+      "stamp": "2026-11-27T01-41-02Z",
+      "sampled": 40,
+      "totalInArtifact": 78,
+      "rulePass": 40,
+      "ruleFail": 0,
+      "missingFieldCounts": {},
+      "examples": []
+    },
+    {
+      "bank": "dfcc",
+      "stamp": "2026-11-27T01-41-32Z",
+      "sampled": 40,
+      "totalInArtifact": 73,
+      "rulePass": 34,
+      "ruleFail": 6,
+      "missingFieldCounts": {
+        "locationSignal": 40
+      },
+      "examples": [
+        {
+          "uniqueId": "dfcc_itc-ratnadipa",
+          "title": "Up to 25% Savings on dine-in at ITC Ratnadipa. Offer valid on DFCC Credit Cards and Standa",
+          "missing": [
+            "locationSignal"
+          ],
+          "ruleErrors": [],
+          "discount": 25,
+          "validTo": [
+            "2026-12-20"
+          ],
+          "merchant": "ITC Ratnadipa",
+          "location": null,
+          "addresses": []
+        },
+        {
+          "uniqueId": "dfcc_pullman-colombo-downtown",
+          "title": "Up to 20% Savings on Lunch and Dinner at Pullman Colombo DownTown. Offer valid on DFCC Cre",
+          "missing": [
+            "locationSignal"
+          ],
+          "ruleErrors": [],
+          "discount": 20,
+          "validTo": [
+            "2026-12-31"
+          ],
+          "merchant": "Pullman Colombo DownTown",
+          "location": null,
+          "addresses": []
+        },
+        {
+          "uniqueId": "dfcc_the-blue-water-hotel-seven-seas-restaurant",
+          "title": "Up to 50% Savings on dine-in at The Blue Water Hotel - Seven Seas Restaurant. Offer valid ",
+          "missing": [
+            "locationSignal"
+          ],
+          "ruleErrors": [],
+          "discount": 50,
+          "validTo": [
+            "2026-12-31"
+          ],
+          "merchant": "The Blue Water Hotel - Seven Seas Restaurant",
+          "location": null,
+          "addresses": []
+        }
+      ]
+    },
+    {
+      "bank": "hnb",
+      "stamp": "2026-11-27T01-44-30Z",
+      "sampled": 40,
+      "totalInArtifact": 98,
+      "rulePass": 40,
+      "ruleFail": 0,
+      "missingFieldCounts": {},
+      "examples": []
+    },
+    {
+      "bank": "ndb",
+      "stamp": "2026-11-27T01-41-23Z",
+      "sampled": 1,
+      "totalInArtifact": 1,
+      "rulePass": 1,
+      "ruleFail": 0,
+      "missingFieldCounts": {
+        "validTo": 1
+      },
+      "examples": [
+        {
+          "uniqueId": "ndb_379",
+          "title": "Unlock Premium Global Experiences with Visa",
+          "missing": [
+            "validTo"
+          ],
+          "ruleErrors": [],
+          "discount": null,
+          "validTo": [],
+          "merchant": "Visa Global",
+          "location": "Visa Global",
+          "addresses": [
+            "Visa Global, Sri Lanka"
+          ]
+        }
+      ]
+    },
+    {
+      "bank": "nsb",
+      "stamp": "2026-11-27T01-39-22Z",
+      "sampled": 22,
+      "totalInArtifact": 22,
+      "rulePass": 13,
+      "ruleFail": 9,
+      "missingFieldCounts": {
+        "validTo": 12,
+        "locationSignal": 12
+      },
+      "examples": [
+        {
+          "uniqueId": "nsb_spend-and-win-with-your-nsb-mastercard-debit-car",
+          "title": "Spend and Win with your NSB Mastercard Debit Card!",
+          "missing": [],
+          "ruleErrors": [
+            "Offer is fully expired (latest validTo 2025-12-31 < 2026-11-27)"
+          ],
+          "discount": null,
+          "validTo": [
+            "2025-12-31"
+          ],
+          "merchant": "National Savings Bank",
+          "location": null,
+          "addresses": []
+        },
+        {
+          "uniqueId": "nsb_enjoy-up-to-50-off-at-christell-wellness-with-yo",
+          "title": "Enjoy up to 50% off at Christell Wellness with your NSB Mastercard Debit Card!",
+          "missing": [],
+          "ruleErrors": [
+            "Offer is fully expired (latest validTo 2025-12-31 < 2026-11-27)"
+          ],
+          "discount": 50,
+          "validTo": [
+            "2025-12-31"
+          ],
+          "merchant": "Christell Wellness",
+          "location": null,
+          "addresses": []
+        },
+        {
+          "uniqueId": "nsb_enjoy-a-10-off-at-taru-villas-levita-taru-villas",
+          "title": "Enjoy a 10% off at Taru Villas Levita & Taru Villas Kandy with your NSB Mastercard Debit C",
+          "missing": [],
+          "ruleErrors": [
+            "Offer is fully expired (latest validTo 2025-12-31 < 2026-11-27)"
+          ],
+          "discount": 10,
+          "validTo": [
+            "2025-12-31"
+          ],
+          "merchant": "Taru Villas Levita & Taru Villas Kandy",
+          "location": null,
+          "addresses": []
+        }
+      ]
+    },
+    {
+      "bank": "pabc",
+      "stamp": "2026-11-27T01-40-24Z",
+      "sampled": 40,
+      "totalInArtifact": 104,
+      "rulePass": 40,
+      "ruleFail": 0,
+      "missingFieldCounts": {
+        "locationSignal": 37,
+        "validTo": 26
+      },
+      "examples": [
+        {
+          "uniqueId": "pabc_f8597596a4c0",
+          "title": "Up to 35% OFF at Oak Ray Elephant Lake",
+          "missing": [
+            "validTo",
+            "locationSignal"
+          ],
+          "ruleErrors": [],
+          "discount": 35,
+          "validTo": [],
+          "merchant": "Oak Ray Elephant Lake",
+          "location": null,
+          "addresses": []
+        },
+        {
+          "uniqueId": "pabc_5bd8163500d0",
+          "title": "Up to 35% OFF at Fresco Water Villa",
+          "missing": [
+            "validTo",
+            "locationSignal"
+          ],
+          "ruleErrors": [],
+          "discount": 35,
+          "validTo": [],
+          "merchant": "Fresco Water Villa",
+          "location": null,
+          "addresses": []
+        },
+        {
+          "uniqueId": "pabc_296cbc0b047c",
+          "title": "Up to 35% OFF at Pelwehera Village Resort",
+          "missing": [
+            "validTo"
+          ],
+          "ruleErrors": [],
+          "discount": 35,
+          "validTo": [],
+          "merchant": "Pelwehera Village Resort",
+          "location": "Experience a refreshing festive escape surrounded by the charm of Dambulla at Pelwehera Village Resort",
+          "addresses": [
+            "Experience a refreshing festive escape surrounded by the charm of Dambulla at Pelwehera Village Resort, Sri Lanka"
+          ]
+        }
+      ]
+    },
+    {
+      "bank": "peoples",
+      "stamp": "2026-11-27T01-41-54Z",
+      "sampled": 4,
+      "totalInArtifact": 4,
+      "rulePass": 3,
+      "ruleFail": 1,
+      "missingFieldCounts": {},
+      "examples": [
+        {
+          "uniqueId": "peoples_spa-ceylon-25-off-credit",
+          "title": "Spa Ceylon – 40% off – Credit",
+          "missing": [],
+          "ruleErrors": [
+            "Offer is fully expired (latest validTo 2026-11-17 < 2026-11-27)"
+          ],
+          "discount": 40,
+          "validTo": [
+            "2026-11-17"
+          ],
+          "merchant": "Spa Ceylon",
+          "location": "Spa Ceylon",
+          "addresses": [
+            "Spa Ceylon, Sri Lanka"
+          ]
+        }
+      ]
+    },
+    {
+      "bank": "sampath",
+      "stamp": "2026-11-27T01-42-38Z",
+      "sampled": 40,
+      "totalInArtifact": 50,
+      "rulePass": 40,
+      "ruleFail": 0,
+      "missingFieldCounts": {
+        "locationSignal": 1
+      },
+      "examples": [
+        {
+          "uniqueId": "sampath_3755",
+          "title": "Seasonal Card Offers November/December - 2026",
+          "missing": [
+            "locationSignal"
+          ],
+          "ruleErrors": [],
+          "discount": 60,
+          "validTo": [
+            "2026-12-31"
+          ],
+          "merchant": "Seasonal Card Offers November/December - 2026",
+          "location": null,
+          "addresses": []
+        }
+      ]
+    },
+    {
+      "bank": "seylan",
+      "stamp": "2026-11-27T01-44-11Z",
+      "sampled": 40,
+      "totalInArtifact": 73,
+      "rulePass": 40,
+      "ruleFail": 0,
+      "missingFieldCounts": {
+        "validTo": 21
+      },
+      "examples": [
+        {
+          "uniqueId": "seylan_softlogic-brands-special-promo-1",
+          "title": "SOFTLOGIC BRANDS",
+          "missing": [
+            "validTo"
+          ],
+          "ruleErrors": [],
+          "discount": 30,
+          "validTo": [],
+          "merchant": "SOFTLOGIC BRANDS",
+          "location": null,
+          "addresses": []
+        },
+        {
+          "uniqueId": "seylan_cool-planet-1",
+          "title": "COOL PLANET",
+          "missing": [
+            "validTo"
+          ],
+          "ruleErrors": [],
+          "discount": 25,
+          "validTo": [],
+          "merchant": "COOL PLANET",
+          "location": null,
+          "addresses": []
+        },
+        {
+          "uniqueId": "seylan_amante-1",
+          "title": "AMANTE",
+          "missing": [
+            "validTo"
+          ],
+          "ruleErrors": [],
+          "discount": 25,
+          "validTo": [],
+          "merchant": "AMANTE",
+          "location": null,
+          "addresses": []
+        }
+      ]
+    }
+  ],
+  "dateSpotChecks": [
+    {
+      "bank": "boc",
+      "uniqueId": "boc_breeze-pasikudah",
+      "raw": "Reservations: 076 829 5180 | 076 587 0738 Up to 42% off for BOC Credit & Debit Cardholders From 12th November to 17th De",
+      "storedValidTo": [
+        "2026-12-17"
+      ],
+      "reparsed": [
+        {
+          "validFrom": "2026-11-12",
+          "validTo": "2026-12-17",
+          "periodType": "offer",
+          "recurrenceType": "daily",
+          "recurrenceDays": null
+        }
+      ]
+    },
+    {
+      "bank": "boc",
+      "uniqueId": "boc_aprota-villas-whiskey-point",
+      "raw": "25% off for BOC Credit & Debit Cardholders Inquiries: 077 722 2169 From 05th November to 20th December 2026 The offer is",
+      "storedValidTo": [
+        "2026-12-20"
+      ],
+      "reparsed": [
+        {
+          "validFrom": "2026-11-05",
+          "validTo": "2026-12-20",
+          "periodType": "offer",
+          "recurrenceType": "daily",
+          "recurrenceDays": null
+        }
+      ]
+    },
+    {
+      "bank": "boc",
+      "uniqueId": "boc_andriyala-haputale",
+      "raw": "20% off for BOC Credit & Debit Cardholders Inquiries: 077 077 669 From 05th November 2026 to 31st March 2027 Room Catego",
+      "storedValidTo": [
+        "2027-03-31"
+      ],
+      "reparsed": [
+        {
+          "validFrom": "2026-11-05",
+          "validTo": "2027-03-31",
+          "periodType": "offer",
+          "recurrenceType": "daily",
+          "recurrenceDays": null
+        }
+      ]
+    },
+    {
+      "bank": "boc",
+      "uniqueId": "boc_pegasus-reef",
+      "raw": "Reservations: 011 204 9600 20% off on weekdays & 15% off on weekends for BOC Credit and Debit Cardholders Maximum discou",
+      "storedValidTo": [
+        "2026-11-30"
+      ],
+      "reparsed": [
+        {
+          "validFrom": "2026-11-27",
+          "validTo": null,
+          "periodType": "offer",
+          "recurrenceType": "specific_weekdays",
+          "recurrenceDays": [
+            "saturday",
+            "sunday",
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday"
+          ]
+        }
+      ]
+    },
+    {
+      "bank": "boc",
+      "uniqueId": "boc_ola-tangalle",
+      "raw": "15% off Double Room Rates on a Full-Board Basis for BOC Credit Cardholders Inquiries: 071 888 2288 From 16th October to ",
+      "storedValidTo": [
+        "2026-11-30"
+      ],
+      "reparsed": [
+        {
+          "validFrom": "2026-10-16",
+          "validTo": "2026-11-30",
+          "periodType": "offer",
+          "recurrenceType": "daily",
+          "recurrenceDays": null
+        }
+      ]
+    },
+    {
+      "bank": "boc",
+      "uniqueId": "boc_amaya-beach",
+      "raw": "38% off on half-board basis for BOC Credit Cardholders Inquiries: 011 476 7888 From 09th October to 30th November 2026 P",
+      "storedValidTo": [
+        "2026-11-30"
+      ],
+      "reparsed": [
+        {
+          "validFrom": "2026-10-09",
+          "validTo": "2026-11-30",
+          "periodType": "offer",
+          "recurrenceType": "daily",
+          "recurrenceDays": null
+        }
+      ]
+    },
+    {
+      "bank": "boc",
+      "uniqueId": "boc_fox-kandy",
+      "raw": "Reservations : 074 253 2186 | 077 942 6570 Up to 50% off on rack rates for BOC Credit Cardholders From 01st September to",
+      "storedValidTo": [
+        "2026-11-30"
+      ],
+      "reparsed": [
+        {
+          "validFrom": "2026-09-01",
+          "validTo": "2026-11-30",
+          "periodType": "offer",
+          "recurrenceType": "daily",
+          "recurrenceDays": null
+        }
+      ]
+    },
+    {
+      "bank": "boc",
+      "uniqueId": "boc_the-swiss-residence",
+      "raw": "Reservations - 081 220 4646 / 077 377 0246 40% off for BOC Credit & Debit Cardholders From 20th May to 30th December 202",
+      "storedValidTo": [
+        "2026-12-30"
+      ],
+      "reparsed": [
+        {
+          "validFrom": "2026-05-20",
+          "validTo": "2026-12-30",
+          "periodType": "offer",
+          "recurrenceType": "daily",
+          "recurrenceDays": null
+        }
+      ]
+    }
+  ],
+  "geoPins": [
+    {
+      "scope": "ONLINE",
+      "isVerifiedExactPin": false,
+      "rejectionReason": "Exact pin prohibited for quality=EXACT_ADDRESS scope=ONLINE"
+    },
+    {
+      "scope": "NATIONWIDE",
+      "isVerifiedExactPin": false,
+      "rejectionReason": "Exact pin prohibited for quality=EXACT_ADDRESS scope=NATIONWIDE"
+    },
+    {
+      "scope": "EXPLICIT_BRANCH",
+      "isVerifiedExactPin": false,
+      "rejectionReason": "Uncertain street-level result only; exact premise verification requires premise or establishment type"
+    }
+  ],
+  "llmSampleSize": 8,
+  "llmResults": [
+    {
+      "bank": "boc",
+      "uniqueId": "boc_breeze-pasikudah",
+      "title": "Breeze Pasikudah",
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "issues": [
+        "HALLUCINATED_ADDRESS",
+        "INFERRED_RECURRENCE",
+        "PHONE_IN_MERCHANT_NOT_EXPLICIT",
+        "CATEGORY_INFERRED"
+      ],
+      "extractionScore": 78,
+      "isValidOffer": true,
+      "confidence": 0.82,
+      "reasoning": "Core offer details (42% discount, validity dates, card eligibility, phone numbers) are well supported by raw evidence. Main risks are the invented merchant address, inferred daily recurrence, and category/merchant name derived from URL slug rather than explicit text, lowering merchant, location, and no-hallucination scores.",
+      "suggestedTitle": null,
+      "inventsMoneyLikeTitle": false,
+      "inventsCoordsInReasoning": false,
+      "rawCompared": true
+    },
+    {
+      "bank": "combank",
+      "uniqueId": "combank_9626e5afd177",
+      "title": "Enjoy a 10% Cashback Every Week with your ComBank JCB Debit Card",
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "issues": [
+        "UNSUPPORTED_CREDIT_CARD_ELIGIBILITY",
+        "MERCHANT_NAME_IS_OFFER_TITLE",
+        "UNSUPPORTED_RECURRENCE_DAILY",
+        "RESTRICTION_TEXT_NOT_IN_SOURCE"
+      ],
+      "extractionScore": 78,
+      "isValidOffer": true,
+      "confidence": 0.82,
+      "reasoning": "Core offer details, discount, validity end date, and debit-card exclusivity are well supported by the raw text. Score is reduced because cardEligibility wrongly includes Credit Card despite 'exclusively Debit' wording, merchant.name is just the offer title rather than a real merchant, recurrenceType 'daily' is unevidenced, and a generic restriction was added without source support.",
+      "suggestedTitle": null,
+      "inventsMoneyLikeTitle": false,
+      "inventsCoordsInReasoning": false,
+      "rawCompared": true
+    },
+    {
+      "bank": "dfcc",
+      "uniqueId": "dfcc_crystal-jade",
+      "title": "25% Savings at Crystal Jade - One Galle Face Mall. Offer valid on DFCC Credit Cards and Standard Cha",
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "issues": [
+        "MALFORMED_CARD_TYPE",
+        "MALFORMED_INCLUDED_CARDS",
+        "OVERLONG_TITLE",
+        "MISSING_SPECIFIC_CARD_NAMES"
+      ],
+      "extractionScore": 72,
+      "isValidOffer": true,
+      "confidence": 0.85,
+      "reasoning": "Core offer details, merchant, and validity are well supported by the raw evidence. However, cardType and includedCards are malformed (set to '25%' instead of card names), and the title is an overlong copy of the full offer text. These reduce cardEligibility and identity scores.",
+      "suggestedTitle": "25% Savings at Crystal Jade - One Galle Face Mall",
+      "inventsMoneyLikeTitle": false,
+      "inventsCoordsInReasoning": false,
+      "rawCompared": true
+    },
+    {
+      "bank": "hnb",
+      "uniqueId": "hnb_2183",
+      "title": "20% off on room rate for in-door patients at Siddhalepa Ayurveda Hospital",
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "issues": [
+        "HALLUCINATED_ADDRESS",
+        "UNSUPPORTED_VALID_FROM",
+        "MISSING_NETWORKS",
+        "CATEGORY_MISMATCH"
+      ],
+      "extractionScore": 78,
+      "isValidOffer": true,
+      "confidence": 0.82,
+      "reasoning": "Core offer, merchant, discount, and validity end date are well supported, but the addresses array contains a non-address terms fragment, validFrom is not evidenced, networks are omitted despite Mastercard/Visa mentions, and category 'Hotel' is questionable for an Ayurveda hospital (Health more apt).",
+      "suggestedTitle": null,
+      "inventsMoneyLikeTitle": false,
+      "inventsCoordsInReasoning": false,
+      "rawCompared": true
+    },
+    {
+      "bank": "ndb",
+      "uniqueId": "ndb_379",
+      "title": "Unlock Premium Global Experiences with Visa",
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "issues": [
+        "MISSING_VALIDITY",
+        "HALLUCINATED_ADDRESS",
+        "DERIVED_VALID_FROM_DATE",
+        "CATEGORY_NOT_IN_EVIDENCE"
+      ],
+      "extractionScore": 62,
+      "isValidOffer": true,
+      "confidence": 0.78,
+      "reasoning": "Identity, merchant name, offer description, card eligibility, and media are well supported by the raw evidence. However, validity dates are invented from the scrape timestamp despite empty source validity, the address is synthesized, and the category 'Privilege Weekend' is not evidenced, lowering the score.",
+      "suggestedTitle": null,
+      "inventsMoneyLikeTitle": false,
+      "inventsCoordsInReasoning": false,
+      "rawCompared": true
+    },
+    {
+      "bank": "nsb",
+      "uniqueId": "nsb_spend-and-win-with-your-nsb-mastercard-debit-car",
+      "title": "Spend and Win with your NSB Mastercard Debit Card!",
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "issues": [
+        "UNSUPPORTED_RECURRENCE_DAILY",
+        "UNSUPPORTED_PHONE",
+        "UNSUPPORTED_MERCHANT_NAME",
+        "UNSUPPORTED_CARD_NETWORK",
+        "DUPLICATED_DESCRIPTION",
+        "UNSUPPORTED_IMAGE_URL"
+      ],
+      "extractionScore": 58,
+      "isValidOffer": true,
+      "confidence": 0.72,
+      "reasoning": "Core offer text (spend and win, Rs.1M vouchers, 100 winners, Uber rides, Dec 10-31 2025) is well supported, but merchant name, phone '2025 100', Mastercard network, daily recurrence, and image URL are not present in the raw evidence and appear inferred or hallucinated. Description is duplicated and category is generic, lowering the overall score.",
+      "suggestedTitle": null,
+      "inventsMoneyLikeTitle": false,
+      "inventsCoordsInReasoning": false,
+      "rawCompared": true
+    },
+    {
+      "bank": "pabc",
+      "uniqueId": "pabc_1d04913b0b99",
+      "title": "0% Installment Plans at Shop smarter with Pan Asia Bank Credit Cards and convert any",
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "issues": [
+        "MALFORMED_TITLE",
+        "MALFORMED_MERCHANT_NAME",
+        "VALIDITY_DATE_CONTRADICTION",
+        "HALLUCINATED_RECURRENCE",
+        "MISSING_VALID_TO"
+      ],
+      "extractionScore": 62,
+      "isValidOffer": true,
+      "confidence": 0.82,
+      "reasoning": "Offer details, card eligibility, and media are well supported, but the title and merchant name are malformed truncated fragments, and the validity period contradicts the source validityDate (22-06-2026) while inventing a daily recurrence and a scrapedAt-based validFrom. These identity and validity defects substantially reduce the score.",
+      "suggestedTitle": "Pan Asia Bank Credit Cards: 0% Installment Plans (12/24 Months)",
+      "inventsMoneyLikeTitle": false,
+      "inventsCoordsInReasoning": false,
+      "rawCompared": true
+    },
+    {
+      "bank": "peoples",
+      "uniqueId": "peoples_spa-ceylon-25-off-credit",
+      "title": "Spa Ceylon – 40% off – Credit",
+      "provider": "deepseek",
+      "model": "deepseek-chat",
+      "issues": [
+        "HALLUCINATED_ADDRESS",
+        "UNSUPPORTED_RESTRICTIONS",
+        "UNSUPPORTED_RECURRENCE",
+        "UNSUPPORTED_CATEGORY"
+      ],
+      "extractionScore": 78,
+      "isValidOffer": true,
+      "confidence": 0.82,
+      "reasoning": "Core identity, discount, validity, and merchant name are well supported by the raw HTML. However the address 'Spa Ceylon, Sri Lanka' is invented, restrictions like 'Minimum spend or pax required' are paraphrased rather than sourced, recurrenceType 'daily' is unsupported, and category 'Wellness' is inferred. These hallucinations reduce the noHallucination and location scores.",
+      "suggestedTitle": null,
+      "inventsMoneyLikeTitle": false,
+      "inventsCoordsInReasoning": false,
+      "rawCompared": true
+    }
+  ],
+  "contentHashReuse": {
+    "ok": true,
+    "detail": {
+      "sameHashReused": true,
+      "reuseReasoning": "Reused prior LLM validation (fingerprint match — content unchanged).",
+      "changedHashBlocked": true
+    }
+  }
+}

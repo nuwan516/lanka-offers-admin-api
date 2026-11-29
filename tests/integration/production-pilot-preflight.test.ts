@@ -16,14 +16,14 @@ import * as path from 'path';
 import * as crypto from 'crypto';
 import https from 'https';
 import http from 'http';
-import { RealPostgresHarness } from '../../src/test/real-postgres-harness';
-import { OfferValidator } from '../../src/parsing/validators/offer-validator';
+import { RealPostgresHarness } from './support/real-postgres-harness';
+import { OfferValidator } from '../../src/validation/offer-validator';
 import {
   createScrapeRun,
   upsertOffer,
   type FencingToken,
 } from '../../src/infrastructure/db/offer-repository';
-import { Offer } from '../../src/core/types/offers';
+import { Offer } from '../../src/domain/offers';
 
 // Bank Parsers
 import { parseHNBDetail } from '../../src/banks/hnb/hnb-parser';

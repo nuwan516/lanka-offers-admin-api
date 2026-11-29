@@ -10,8 +10,8 @@
  * 6. Remains subject to existing operator publication controls (Invariant #2).
  */
 
-import { RealPostgresHarness } from '../../src/test/real-postgres-harness';
-import { Offer, PeriodType, RecurrenceType } from '../../src/core/types/offers';
+import { RealPostgresHarness } from './support/real-postgres-harness';
+import { Offer, PeriodType, RecurrenceType } from '../../src/domain/offers';
 import { determineLocationScope, LocationScope } from '../../src/domain/location-scope';
 import { computeOfferContentHash } from '../../src/parsing/normalization/offer-normalizer';
 import {

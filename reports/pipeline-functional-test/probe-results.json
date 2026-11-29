@@ -1,0 +1,721 @@
+{
+  "generatedAt": "2026-11-27T01:45:10.138Z",
+  "isolation": "OFFLINE_DRY_RUN_ARTIFACTS_AND_FIXTURES_ONLY",
+  "databaseNote": "Live DATABASE_URL points at Neon — this probe does not write.",
+  "banks": [
+    {
+      "bank": "boc",
+      "artifactDir": "output\\dry-runs\\boc\\2026-11-27T01-39-47Z",
+      "timestamp": "2026-11-27T01:39:47.411Z",
+      "counts": {
+        "raw": 40,
+        "normalized": 40,
+        "duplicatesRemoved": 0,
+        "validHighConfidence": 40,
+        "validWithWarnings": 0,
+        "reviewRequired": 0,
+        "invalid": 0,
+        "duplicateCandidate": 0,
+        "sourceIncomplete": 0
+      },
+      "sampleCoverageFirst200": {
+        "total": 40,
+        "withTitlePct": 100,
+        "withMerchantPct": 100,
+        "withDiscountOrTypePct": 100,
+        "withValidToPct": 100,
+        "withLocationSignalPct": 100
+      },
+      "sampleGaps": [],
+      "qualityTopReasons": null
+    },
+    {
+      "bank": "combank",
+      "artifactDir": "output\\dry-runs\\combank\\2026-11-27T01-41-02Z",
+      "timestamp": "2026-11-27T01:41:02.547Z",
+      "counts": {
+        "raw": 78,
+        "normalized": 78,
+        "duplicatesRemoved": 0,
+        "validHighConfidence": 78,
+        "validWithWarnings": 0,
+        "reviewRequired": 0,
+        "invalid": 0,
+        "duplicateCandidate": 0,
+        "sourceIncomplete": 0
+      },
+      "sampleCoverageFirst200": {
+        "total": 78,
+        "withTitlePct": 100,
+        "withMerchantPct": 100,
+        "withDiscountOrTypePct": 100,
+        "withValidToPct": 100,
+        "withLocationSignalPct": 97.4
+      },
+      "sampleGaps": [
+        {
+          "uniqueId": "combank_763f24619552",
+          "title": "Enjoy Up to 50% off Exclusive for Anagi Credit and Debit Cards",
+          "missing": [
+            "locationSignal"
+          ]
+        },
+        {
+          "uniqueId": "combank_6f2531630304",
+          "title": "Complete 5+ Transactions via ComBank Digital and stand chance to win Samsung Gal",
+          "missing": [
+            "locationSignal"
+          ]
+        }
+      ],
+      "qualityTopReasons": null
+    },
+    {
+      "bank": "dfcc",
+      "artifactDir": "output\\dry-runs\\dfcc\\2026-11-27T01-41-32Z",
+      "timestamp": "2026-11-27T01:41:32.318Z",
+      "counts": {
+        "raw": 73,
+        "normalized": 73,
+        "duplicatesRemoved": 0,
+        "validHighConfidence": 73,
+        "validWithWarnings": 0,
+        "reviewRequired": 0,
+        "invalid": 0,
+        "duplicateCandidate": 0,
+        "sourceIncomplete": 0
+      },
+      "sampleCoverageFirst200": {
+        "total": 73,
+        "withTitlePct": 100,
+        "withMerchantPct": 100,
+        "withDiscountOrTypePct": 100,
+        "withValidToPct": 100,
+        "withLocationSignalPct": 0
+      },
+      "sampleGaps": [
+        {
+          "uniqueId": "dfcc_itc-ratnadipa",
+          "title": "Up to 25% Savings on dine-in at ITC Ratnadipa. Offer valid on DFCC Credit Cards ",
+          "missing": [
+            "locationSignal"
+          ]
+        },
+        {
+          "uniqueId": "dfcc_pullman-colombo-downtown",
+          "title": "Up to 20% Savings on Lunch and Dinner at Pullman Colombo DownTown. Offer valid o",
+          "missing": [
+            "locationSignal"
+          ]
+        },
+        {
+          "uniqueId": "dfcc_the-blue-water-hotel-seven-seas-restaurant",
+          "title": "Up to 50% Savings on dine-in at The Blue Water Hotel - Seven Seas Restaurant. Of",
+          "missing": [
+            "locationSignal"
+          ]
+        },
+        {
+          "uniqueId": "dfcc_radisson-hotel-colombo",
+          "title": "20% Savings on Dinner buffets for minimum 2 Pax at Radisson Hotel - Colombo. Off",
+          "missing": [
+            "locationSignal"
+          ]
+        },
+        {
+          "uniqueId": "dfcc_radisson-hotel-kandy",
+          "title": "20% Savings on Dinner buffets for minimum 2 Pax at Radisson Hotel - Kandy. Offer",
+          "missing": [
+            "locationSignal"
+          ]
+        }
+      ],
+      "qualityTopReasons": null
+    },
+    {
+      "bank": "hnb",
+      "artifactDir": "output\\dry-runs\\hnb\\2026-11-27T01-44-30Z",
+      "timestamp": "2026-11-27T01:44:30.086Z",
+      "counts": {
+        "raw": 98,
+        "normalized": 98,
+        "duplicatesRemoved": 0,
+        "validHighConfidence": 98,
+        "validWithWarnings": 0,
+        "reviewRequired": 0,
+        "invalid": 0,
+        "duplicateCandidate": 0,
+        "sourceIncomplete": 0
+      },
+      "sampleCoverageFirst200": {
+        "total": 98,
+        "withTitlePct": 100,
+        "withMerchantPct": 100,
+        "withDiscountOrTypePct": 100,
+        "withValidToPct": 100,
+        "withLocationSignalPct": 100
+      },
+      "sampleGaps": [],
+      "qualityTopReasons": null
+    },
+    {
+      "bank": "ndb",
+      "artifactDir": "output\\dry-runs\\ndb\\2026-11-27T01-41-23Z",
+      "timestamp": "2026-11-27T01:41:23.684Z",
+      "counts": {
+        "raw": 1,
+        "normalized": 1,
+        "duplicatesRemoved": 0,
+        "validHighConfidence": 1,
+        "validWithWarnings": 0,
+        "reviewRequired": 0,
+        "invalid": 0,
+        "duplicateCandidate": 0,
+        "sourceIncomplete": 0
+      },
+      "sampleCoverageFirst200": {
+        "total": 1,
+        "withTitlePct": 100,
+        "withMerchantPct": 100,
+        "withDiscountOrTypePct": 100,
+        "withValidToPct": 0,
+        "withLocationSignalPct": 100
+      },
+      "sampleGaps": [
+        {
+          "uniqueId": "ndb_379",
+          "title": "Unlock Premium Global Experiences with Visa",
+          "missing": [
+            "validTo"
+          ]
+        }
+      ],
+      "qualityTopReasons": null
+    },
+    {
+      "bank": "nsb",
+      "artifactDir": "output\\dry-runs\\nsb\\2026-11-27T01-39-22Z",
+      "timestamp": "2026-11-27T01:39:22.565Z",
+      "counts": {
+        "raw": 22,
+        "normalized": 22,
+        "duplicatesRemoved": 0,
+        "validHighConfidence": 22,
+        "validWithWarnings": 0,
+        "reviewRequired": 0,
+        "invalid": 0,
+        "duplicateCandidate": 0,
+        "sourceIncomplete": 0
+      },
+      "sampleCoverageFirst200": {
+        "total": 22,
+        "withTitlePct": 100,
+        "withMerchantPct": 100,
+        "withDiscountOrTypePct": 100,
+        "withValidToPct": 45.5,
+        "withLocationSignalPct": 45.5
+      },
+      "sampleGaps": [
+        {
+          "uniqueId": "nsb_enjoy-a-15-off-at-spring-summer-with-your-nsb-de",
+          "title": "Enjoy a 15% off at Spring & Summer with your NSB Debit Card!",
+          "missing": [
+            "validTo",
+            "locationSignal"
+          ]
+        },
+        {
+          "uniqueId": "nsb_enjoy-12-off-the-factory-hub-with-nsb-debit-card",
+          "title": "Enjoy 12% off @ The Factory Hub with NSB Debit Card",
+          "missing": [
+            "validTo",
+            "locationSignal"
+          ]
+        },
+        {
+          "uniqueId": "nsb_enjoy-15-off-enuli-fashion-with-nsb-debit-card",
+          "title": "Enjoy 15% off @ Enuli Fashion with NSB Debit Card",
+          "missing": [
+            "validTo",
+            "locationSignal"
+          ]
+        },
+        {
+          "uniqueId": "nsb_enjoy-up-to-60-off-kiddoz-www-kiddoz-lk-with-nsb",
+          "title": "Enjoy up to 60% off @ Kiddoz (www.kiddoz.lk) with NSB Debit Card",
+          "missing": [
+            "validTo",
+            "locationSignal"
+          ]
+        },
+        {
+          "uniqueId": "nsb_enjoy-10-off-nirmani-dress-point-with-nsb-debit",
+          "title": "Enjoy 10% off @ Nirmani Dress Point with NSB Debit Card",
+          "missing": [
+            "validTo",
+            "locationSignal"
+          ]
+        }
+      ],
+      "qualityTopReasons": null
+    },
+    {
+      "bank": "pabc",
+      "artifactDir": "output\\dry-runs\\pabc\\2026-11-27T01-40-24Z",
+      "timestamp": "2026-11-27T01:40:24.526Z",
+      "counts": {
+        "raw": 104,
+        "normalized": 104,
+        "duplicatesRemoved": 0,
+        "validHighConfidence": 104,
+        "validWithWarnings": 0,
+        "reviewRequired": 0,
+        "invalid": 0,
+        "duplicateCandidate": 0,
+        "sourceIncomplete": 0
+      },
+      "sampleCoverageFirst200": {
+        "total": 104,
+        "withTitlePct": 100,
+        "withMerchantPct": 100,
+        "withDiscountOrTypePct": 100,
+        "withValidToPct": 25,
+        "withLocationSignalPct": 3.8
+      },
+      "sampleGaps": [
+        {
+          "uniqueId": "pabc_f8597596a4c0",
+          "title": "Up to 35% OFF at Oak Ray Elephant Lake",
+          "missing": [
+            "validTo",
+            "locationSignal"
+          ]
+        },
+        {
+          "uniqueId": "pabc_5bd8163500d0",
+          "title": "Up to 35% OFF at Fresco Water Villa",
+          "missing": [
+            "validTo",
+            "locationSignal"
+          ]
+        },
+        {
+          "uniqueId": "pabc_296cbc0b047c",
+          "title": "Up to 35% OFF at Pelwehera Village Resort",
+          "missing": [
+            "validTo"
+          ]
+        },
+        {
+          "uniqueId": "pabc_6427b9216e17",
+          "title": "Up to 35% OFF at Oak Ray Sky Terrace",
+          "missing": [
+            "validTo",
+            "locationSignal"
+          ]
+        },
+        {
+          "uniqueId": "pabc_2df00c1f50df",
+          "title": "Up to 35% OFF at Oak Ray Heritage",
+          "missing": [
+            "validTo",
+            "locationSignal"
+          ]
+        }
+      ],
+      "qualityTopReasons": null
+    },
+    {
+      "bank": "peoples",
+      "artifactDir": "output\\dry-runs\\peoples\\2026-11-27T01-41-54Z",
+      "timestamp": "2026-11-27T01:41:54.578Z",
+      "counts": {
+        "raw": 4,
+        "normalized": 4,
+        "duplicatesRemoved": 0,
+        "validHighConfidence": 4,
+        "validWithWarnings": 0,
+        "reviewRequired": 0,
+        "invalid": 0,
+        "duplicateCandidate": 0,
+        "sourceIncomplete": 0
+      },
+      "sampleCoverageFirst200": {
+        "total": 4,
+        "withTitlePct": 100,
+        "withMerchantPct": 100,
+        "withDiscountOrTypePct": 100,
+        "withValidToPct": 100,
+        "withLocationSignalPct": 100
+      },
+      "sampleGaps": [],
+      "qualityTopReasons": null
+    },
+    {
+      "bank": "sampath",
+      "artifactDir": "output\\dry-runs\\sampath\\2026-11-27T01-42-38Z",
+      "timestamp": "2026-11-27T01:42:38.622Z",
+      "counts": {
+        "raw": 50,
+        "normalized": 50,
+        "duplicatesRemoved": 0,
+        "validHighConfidence": 50,
+        "validWithWarnings": 0,
+        "reviewRequired": 0,
+        "invalid": 0,
+        "duplicateCandidate": 0,
+        "sourceIncomplete": 0
+      },
+      "sampleCoverageFirst200": {
+        "total": 50,
+        "withTitlePct": 100,
+        "withMerchantPct": 100,
+        "withDiscountOrTypePct": 100,
+        "withValidToPct": 100,
+        "withLocationSignalPct": 98
+      },
+      "sampleGaps": [
+        {
+          "uniqueId": "sampath_3755",
+          "title": "Seasonal Card Offers November/December - 2026",
+          "missing": [
+            "locationSignal"
+          ]
+        }
+      ],
+      "qualityTopReasons": null
+    },
+    {
+      "bank": "seylan",
+      "artifactDir": "output\\dry-runs\\seylan\\2026-11-27T01-44-11Z",
+      "timestamp": "2026-11-27T01:44:11.258Z",
+      "counts": {
+        "raw": 73,
+        "normalized": 73,
+        "duplicatesRemoved": 0,
+        "validHighConfidence": 73,
+        "validWithWarnings": 0,
+        "reviewRequired": 0,
+        "invalid": 0,
+        "duplicateCandidate": 0,
+        "sourceIncomplete": 0
+      },
+      "sampleCoverageFirst200": {
+        "total": 73,
+        "withTitlePct": 100,
+        "withMerchantPct": 100,
+        "withDiscountOrTypePct": 100,
+        "withValidToPct": 46.6,
+        "withLocationSignalPct": 95.9
+      },
+      "sampleGaps": [
+        {
+          "uniqueId": "seylan_softlogic-brands-special-promo-1",
+          "title": "SOFTLOGIC BRANDS",
+          "missing": [
+            "validTo"
+          ]
+        },
+        {
+          "uniqueId": "seylan_cool-planet-1",
+          "title": "COOL PLANET",
+          "missing": [
+            "validTo"
+          ]
+        },
+        {
+          "uniqueId": "seylan_amante-1",
+          "title": "AMANTE",
+          "missing": [
+            "validTo"
+          ]
+        },
+        {
+          "uniqueId": "seylan_brands-warehouse-2",
+          "title": "BRANDS WAREHOUSE",
+          "missing": [
+            "validTo"
+          ]
+        },
+        {
+          "uniqueId": "seylan_aditi-1",
+          "title": "ADITI",
+          "missing": [
+            "validTo"
+          ]
+        }
+      ],
+      "qualityTopReasons": null
+    }
+  ],
+  "dates": {
+    "fixturePass": 4,
+    "fixtureTotal": 4,
+    "fixtures": [
+      {
+        "id": "boc-api-expiration",
+        "bank": "boc",
+        "ok": true,
+        "expect": [
+          {
+            "validTo": "2026-12-31",
+            "periodType": "offer"
+          }
+        ],
+        "got": [
+          {
+            "validTo": "2026-12-31",
+            "periodType": "offer"
+          }
+        ]
+      },
+      {
+        "id": "pabc-mid-sentence-until",
+        "bank": "pabc",
+        "ok": true,
+        "expect": [
+          {
+            "validTo": "2026-10-31",
+            "periodType": "offer"
+          }
+        ],
+        "got": [
+          {
+            "validTo": "2026-10-31",
+            "periodType": "offer"
+          }
+        ]
+      },
+      {
+        "id": "combank-stay-beside-headline",
+        "bank": "combank",
+        "ok": true,
+        "expect": [
+          {
+            "validTo": "2026-10-31",
+            "periodType": "offer"
+          },
+          {
+            "validTo": "2026-09-30",
+            "periodType": "stay"
+          }
+        ],
+        "got": [
+          {
+            "validTo": "2026-10-31",
+            "periodType": "offer"
+          },
+          {
+            "validTo": "2026-09-30",
+            "periodType": "stay"
+          }
+        ]
+      },
+      {
+        "id": "combank-booking-beside-headline",
+        "bank": "combank",
+        "ok": true,
+        "expect": [
+          {
+            "validTo": "2026-10-31",
+            "periodType": "offer"
+          },
+          {
+            "validTo": "2026-08-15",
+            "periodType": "booking"
+          }
+        ],
+        "got": [
+          {
+            "validTo": "2026-10-31",
+            "periodType": "offer"
+          },
+          {
+            "validTo": "2026-08-15",
+            "periodType": "booking"
+          }
+        ]
+      }
+    ],
+    "extras": [
+      {
+        "id": "extra-till-st",
+        "ok": true,
+        "got": [
+          "2026-12-31"
+        ],
+        "text": "Period: Till 31st December 2026"
+      },
+      {
+        "id": "extra-from-to",
+        "ok": true,
+        "got": [
+          "2026-06-30"
+        ],
+        "text": "Valid from 01st Jan 2026 to 30th June 2026"
+      },
+      {
+        "id": "extra-weekend",
+        "ok": true,
+        "got": [
+          "2026-12-31"
+        ],
+        "text": "Valid on weekends only until 31 Dec 2026"
+      },
+      {
+        "id": "extra-inverted",
+        "ok": true,
+        "got": [
+          "2026-12-31"
+        ],
+        "text": "From 31st December 2026 to 01st January 2026"
+      }
+    ]
+  },
+  "geo": {
+    "scopes": [
+      {
+        "id": "online-app",
+        "scope": "ONLINE",
+        "expectScope": "ONLINE",
+        "ok": true,
+        "explanation": "Digital transaction — purchase on website or mobile app; no physical venue required."
+      },
+      {
+        "id": "nationwide",
+        "scope": "NATIONWIDE",
+        "expectScope": "NATIONWIDE",
+        "ok": true,
+        "explanation": "Applies across all merchant branches islandwide."
+      },
+      {
+        "id": "selected-outlets",
+        "scope": "MULTIPLE_BRANCHES",
+        "expectScope": "SELECTED_OUTLETS",
+        "ok": false,
+        "explanation": "Multiple specific branches explicitly listed in address array."
+      }
+    ],
+    "pinChecks": [
+      {
+        "id": "nationwide-no-exact-pin",
+        "scope": "NATIONWIDE",
+        "isVerifiedExactPin": false,
+        "ok": true
+      },
+      {
+        "id": "online-no-exact-pin",
+        "scope": "ONLINE",
+        "isVerifiedExactPin": false,
+        "ok": true
+      },
+      {
+        "id": "explicit-branch-may-pin",
+        "scope": "EXPLICIT_BRANCH",
+        "isVerifiedExactPin": true,
+        "ok": true
+      }
+    ]
+  },
+  "rules": {
+    "sampleSize": 100,
+    "pass": 75,
+    "fail": 25,
+    "byBank": {
+      "hnb": {
+        "pass": 7,
+        "fail": 3
+      },
+      "boc": {
+        "pass": 8,
+        "fail": 2
+      },
+      "sampath": {
+        "pass": 8,
+        "fail": 2
+      },
+      "peoples": {
+        "pass": 6,
+        "fail": 4
+      },
+      "seylan": {
+        "pass": 9,
+        "fail": 1
+      },
+      "nsb": {
+        "pass": 6,
+        "fail": 4
+      },
+      "combank": {
+        "pass": 4,
+        "fail": 6
+      },
+      "ndb": {
+        "pass": 9,
+        "fail": 1
+      },
+      "dfcc": {
+        "pass": 9,
+        "fail": 1
+      },
+      "pabc": {
+        "pass": 9,
+        "fail": 1
+      }
+    },
+    "topReasons": [
+      {
+        "reason": "Offer is fully expired (latest validTo 2026-10-31 < 2026-11-27)",
+        "count": 8
+      },
+      {
+        "reason": "Offer is fully expired (latest validTo 2025-12-31 < 2026-11-27)",
+        "count": 3
+      },
+      {
+        "reason": "Offer is fully expired (latest validTo 2026-07-31 < 2026-11-27)",
+        "count": 3
+      },
+      {
+        "reason": "Offer is fully expired (latest validTo 2026-10-27 < 2026-11-27)",
+        "count": 2
+      },
+      {
+        "reason": "Offer is fully expired (latest validTo 2026-08-31 < 2026-11-27)",
+        "count": 2
+      },
+      {
+        "reason": "Offer is fully expired (latest validTo 2026-10-30 < 2026-11-27)",
+        "count": 1
+      },
+      {
+        "reason": "validFrom (2026-09-04) is after validTo (2025-12-20)",
+        "count": 1
+      },
+      {
+        "reason": "Offer is fully expired (latest validTo 2025-12-20 < 2026-11-27)",
+        "count": 1
+      },
+      {
+        "reason": "Offer is fully expired (latest validTo 2026-10-24 < 2026-11-27)",
+        "count": 1
+      },
+      {
+        "reason": "Offer is fully expired (latest validTo 2024-12-31 < 2026-11-27)",
+        "count": 1
+      },
+      {
+        "reason": "Offer is fully expired (latest validTo 2026-06-30 < 2026-11-27)",
+        "count": 1
+      },
+      {
+        "reason": "Offer is fully expired (latest validTo 2026-09-30 < 2026-11-27)",
+        "count": 1
+      },
+      {
+        "reason": "Offer is fully expired (latest validTo 2026-08-15 < 2026-11-27)",
+        "count": 1
+      }
+    ]
+  }
+}

@@ -1,17 +1,17 @@
 import 'dotenv/config';
 import * as fs from 'fs';
 import * as path from 'path';
-import { runLlmToolCallingSession } from '../src/llm/llm-tool-session';
-import { OfferToolExecutor } from '../src/llm/tools/offer-tool-executor';
-import { buildOfferEvidenceSnippets } from '../src/parsing/validators/offer-evidence';
-import { OfferCorrectionValidator } from '../src/parsing/validators/offer-correction-validator';
-import { FullOfferValidationProposalSchema } from '../src/llm/schemas/offer-validation.schema';
-import { Offer } from '../src/core/types/offers';
+import { runLlmToolCallingSession } from '../src/infrastructure/llm/llm-tool-session';
+import { OfferToolExecutor } from '../src/infrastructure/llm/tools/offer-tool-executor';
+import { buildOfferEvidenceSnippets } from '../src/validation/offer-evidence';
+import { OfferCorrectionValidator } from '../src/validation/offer-correction-validator';
+import { FullOfferValidationProposalSchema } from '../src/validation/schemas/offer-validation.schema';
+import { Offer } from '../src/domain/offers';
 
 async function runLiveExperiment() {
   console.log('=== PHASE 4: BOUNDED REAL-MODEL LLM TOOL-CALLING EXPERIMENT ===');
   
-  const fixturePath = path.resolve(__dirname, '../tests/geo/fixtures/50-offers-gold-standard.json');
+  const fixturePath = path.resolve(__dirname, '../tests/unit/geo/fixtures/50-offers-gold-standard.json');
   const fixtureData = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
 
   // Select an ambiguous real scraped offer:

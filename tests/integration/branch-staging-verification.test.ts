@@ -12,8 +12,8 @@
  * 8. Review-required records remain nonpublic.
  */
 
-import { RealPostgresHarness } from '../../src/test/real-postgres-harness';
-import { Offer, PeriodType, RecurrenceType } from '../../src/core/types/offers';
+import { RealPostgresHarness } from './support/real-postgres-harness';
+import { Offer, PeriodType, RecurrenceType } from '../../src/domain/offers';
 import { LocationScope } from '../../src/domain/location-scope';
 import { BranchParticipationService } from '../../src/domain/participating-branch';
 import { GeocodingVerifier } from '../../src/geo/geocoding-verifier';

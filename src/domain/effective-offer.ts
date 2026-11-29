@@ -1,5 +1,5 @@
 /**
- * Single authoritative "effective offer" merge helper (Step 9).
+ * Single authoritative "effective offer" merge helper.
  *
  * effective_offer = normalized_offer + manual_overrides
  *
@@ -10,9 +10,9 @@
  * (sourceUrl, scrapedAt, rawHtml) is never in the editable allowlist, so
  * it can never be overridden even if present in the override map.
  */
-import type { Offer } from '@/core/types/offers';
+import type { Offer } from '@/domain/offers';
 
-/** Fields an admin is allowed to correct (Step 5). Dot-paths into `Offer`. */
+/** Fields an admin is allowed to correct. Dot-paths into `Offer`. */
 export const EDITABLE_FIELD_PATHS = [
   'title',
   'category',
@@ -60,7 +60,7 @@ function setPath(target: Record<string, unknown>, path: string, value: unknown):
   for (let i = 0; i < parts.length - 1; i++) {
     const key = parts[i];
     const next = cursor[key];
-    cursor[key] = (next && typeof next === 'object') ? { ...(next as Record<string, unknown>) } : {};
+    if (!next || typeof next !== 'object') cursor[key] = {};
     cursor = cursor[key] as Record<string, unknown>;
   }
   cursor[parts[parts.length - 1]] = value;
@@ -72,10 +72,12 @@ function setPath(target: Record<string, unknown>, path: string, value: unknown):
  * copied from `candidate` as-is (including immutable fields like rawHtml).
  */
 export function computeEffectiveOffer(candidate: Offer, manualOverride: ManualOverride | null | undefined): Offer {
-  const effective: Offer = JSON.parse(JSON.stringify(candidate));
-  if (!manualOverride) return effective;
+  if (!manualOverride || Object.keys(manualOverride).length === 0) return candidate;
 
   const clean = sanitizeManualOverride(manualOverride);
+  if (Object.keys(clean).length === 0) return candidate;
+
+  const effective = structuredClone(candidate);
   for (const [path, value] of Object.entries(clean)) {
     setPath(effective as unknown as Record<string, unknown>, path, value);
   }

@@ -17,8 +17,8 @@
 import 'dotenv/config';
 import { pool, closePool } from './db-client';
 import { parsePeriod } from '@/parsing/period/period-engine';
-import { CardEligibility, PeriodType, Offer } from '@/core/types/offers';
-import { OfferValidator } from '@/parsing/validators/offer-validator';
+import { CardEligibility, PeriodType, Offer } from '@/domain/offers';
+import { OfferValidator } from '@/validation/offer-validator';
 import { extractMerchantName as extractNSBMerchant } from '@/banks/nsb/nsb-parser';
 import { parseHNBDetail } from '@/banks/hnb/hnb-parser';
 import { resolveCanonicalMerchant } from '@/domain/merchant-canonicalizer';

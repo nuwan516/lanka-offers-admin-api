@@ -1,5 +1,5 @@
 {
-  "auditedAt": "2026-10-30T15:39:59.385Z",
+  "auditedAt": "2026-11-29T14:17:58.444Z",
   "evaluationGate": "TASK_2_CDN_PUBLICATION_SAFETY",
   "backendApiHeadersAudited": {
     "listingEndpoints": {

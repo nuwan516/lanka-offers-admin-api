@@ -12,7 +12,7 @@
 
 import { parseComBankOffer, ComBankRawOffer } from '@/banks/combank/combank-parser';
 import { parseHNBDetail } from '@/banks/hnb/hnb-parser';
-import { OfferValidator } from '@/parsing/validators/offer-validator';
+import { OfferValidator } from '@/validation/offer-validator';
 import { classifyDetailedOfferQuality } from '@/domain/offer-quality-decision';
 import { resetQualityPolicyConfigCache } from '@/config/quality-policy';
 import { buildOfferListQuery, sanitizePublicOffer } from '@/api/offer-query-scope';
@@ -157,7 +157,8 @@ describe('End-to-End Ingestion Lifecycle & Invariants (Batch C)', () => {
     expect((sanitized as any).pending_candidate).toBeUndefined();
     expect((sanitized as any).audit_log).toBeUndefined();
     expect((sanitized as any).llm_reasoning).toBeUndefined();
-    expect(sanitized.raw_offer).toBeDefined();
+    // Public consumers never receive raw_offer (immutable evidence stays admin-only).
+    expect(sanitized.raw_offer).toBeUndefined();
   });
 
   it('fails safely when malformed or contradictory source data is injected (C3)', () => {

@@ -1,5 +1,5 @@
 import { BaseScraper, ScraperConfig } from '@/banks/base-scraper';
-import { Offer } from '@/core/types/offers';
+import { Offer } from '@/domain/offers';
 import { BankCategory, PEOPLES_CATEGORIES } from '@/config/banks';
 import { PeoplesFetcher } from './peoples-fetcher';
 import { parsePeoplesOffer, PeoplesListItem, PeoplesRawOffer } from './peoples-parser';

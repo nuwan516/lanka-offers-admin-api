@@ -1,5 +1,5 @@
 /**
- * Lanka Offers — Production Scraper Failure Classification Engine (Batch E4 & C4)
+ * Lanka Offers — Production Scraper Failure Classification Engine
  *
  * Systematically categorizes scrape failures and anomalies into actionable operational states:
  * - NETWORK_ERROR

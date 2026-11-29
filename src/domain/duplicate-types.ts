@@ -1,5 +1,5 @@
 /**
- * Duplicate concepts (Part 1). Kept distinct on purpose:
+ * Duplicate concepts. Kept distinct on purpose:
  *
  *  - EXACT_DUPLICATE: same bank + (same canonical content_hash OR same
  *    normalized source URL/identity). Near-certain — same offer re-seen.
@@ -22,7 +22,7 @@ export interface DuplicateScoreResult {
   reasons: string[];
 }
 
-/** Admin review outcome for a stored candidate pair (Part 6). */
+/** Admin review outcome for a stored candidate pair. */
 export type DuplicateReviewStatus = 'PENDING' | 'CONFIRMED_DUPLICATE' | 'NOT_DUPLICATE' | 'IGNORED';
 
 export const DUPLICATE_REVIEW_STATUSES: DuplicateReviewStatus[] = [

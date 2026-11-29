@@ -6,9 +6,9 @@ import {
   Offer,
   OfferDetails,
   TransactionRange,
-} from '@/core/types/offers';
+} from '@/domain/offers';
 import { getAddressRejectPatterns } from '@/banks/bank-rules-loader';
-import { PeriodType } from '@/core/types/offers';
+import { PeriodType } from '@/domain/offers';
 import { parsePeriod } from '@/parsing/period/period-engine';
 import { AddressEngine } from '@/parsing/address/address-engine';
 import { stripHtml } from '@/parsing/text/html';
@@ -51,7 +51,11 @@ export interface PeoplesRawOffer {
   detail: PeoplesDetailPage | null;
 }
 
-const addressEngine = new AddressEngine({ country: 'Sri Lanka', rejectPatterns: () => getAddressRejectPatterns('peoples') });
+const addressEngine = new AddressEngine({
+  country: 'Sri Lanka',
+  fallbackToMerchant: false,
+  rejectPatterns: () => getAddressRejectPatterns('peoples'),
+});
 
 export function parsePeoplesOffer(raw: PeoplesRawOffer): Offer | null {
   const listing = raw.listing;

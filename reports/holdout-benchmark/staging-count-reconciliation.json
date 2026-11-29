@@ -1,20 +1,20 @@
 {
-  "reconciledAt": "2026-10-30T15:38:10.305Z",
+  "reconciledAt": "2026-11-29T14:18:01.257Z",
   "evaluationGate": "PHASE_3_STAGING_COUNT_RECONCILIATION",
   "reconciliationFormula": "Total Staged Rows (93) = Primary Valid Staged (81) + Duplicate Rehearsal Step Expired Insertions (2) + Synthetic Expired Fixtures (10)",
   "holdoutFixtureBreakdown": "Raw Holdout Fixtures (100) = Primary Valid Staged (81) + In-Run Duplicate Updates (3) + Validation Failures (16)",
   "totalHoldoutOffersEvaluated": 100,
-  "totalPrimaryValidOffersStaged": 81,
-  "totalInRunDuplicateUpdates": 3,
-  "totalInvalidOffersExcluded": 16,
-  "totalRehearsalDuplicateStepInserted": 2,
+  "totalPrimaryValidOffersStaged": 73,
+  "totalInRunDuplicateUpdates": 2,
+  "totalInvalidOffersExcluded": 25,
+  "totalRehearsalDuplicateStepInserted": 3,
   "totalInjectedExpiredFixturesStaged": 10,
-  "grandTotalStagedInDatabase": 93,
+  "grandTotalStagedInDatabase": 86,
   "bankBreakdown": {
     "hnb": {
       "totalFixtures": 10,
-      "validStaged": 8,
-      "invalidExcluded": 2,
+      "validStaged": 7,
+      "invalidExcluded": 3,
       "injectedExpired": 1
     },
     "boc": {
@@ -25,14 +25,14 @@
     },
     "sampath": {
       "totalFixtures": 10,
-      "validStaged": 9,
-      "invalidExcluded": 1,
+      "validStaged": 8,
+      "invalidExcluded": 2,
       "injectedExpired": 1
     },
     "peoples": {
       "totalFixtures": 10,
-      "validStaged": 9,
-      "invalidExcluded": 0,
+      "validStaged": 5,
+      "invalidExcluded": 4,
       "injectedExpired": 1
     },
     "seylan": {
@@ -49,8 +49,8 @@
     },
     "combank": {
       "totalFixtures": 10,
-      "validStaged": 6,
-      "invalidExcluded": 4,
+      "validStaged": 4,
+      "invalidExcluded": 6,
       "injectedExpired": 1
     },
     "ndb": {
@@ -62,7 +62,7 @@
     "dfcc": {
       "totalFixtures": 10,
       "validStaged": 9,
-      "invalidExcluded": 0,
+      "invalidExcluded": 1,
       "injectedExpired": 1
     },
     "pabc": {
@@ -72,7 +72,7 @@
       "injectedExpired": 1
     }
   },
-  "manifestSampleCount": 112,
+  "manifestSampleCount": 113,
   "manifest": [
     {
       "offerId": "hnb_2451",
@@ -91,10 +91,10 @@
       "sourceType": "AUTHENTIC_CACHED_SNAPSHOT",
       "snapshotId": "holdout-hnb-2",
       "rawEvidenceHash": "67cb42836a6257a464ad57a44acc2054682302d3a775068fd32e5b5e41e01951",
-      "parsedStatus": "VALID",
-      "stagingStatus": "REVIEW_REQUIRED",
+      "parsedStatus": "INVALID_VALIDATION_FAILURE",
+      "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-10-03T15:03:42.560Z",
-      "exclusionReason": null
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-10-30 < 2026-11-29)"
     },
     {
       "offerId": "hnb_2183",
@@ -171,7 +171,7 @@
       "parsedStatus": "INVALID_VALIDATION_FAILURE",
       "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-10-29T07:31:35.768Z",
-      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-06-30 < 2026-10-30)"
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-06-30 < 2026-11-29)"
     },
     {
       "offerId": "hnb_9001",
@@ -182,7 +182,7 @@
       "parsedStatus": "INVALID_VALIDATION_FAILURE",
       "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-10-29T07:31:35.772Z",
-      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-07-31 < 2026-10-30)"
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-07-31 < 2026-11-29)"
     },
     {
       "offerId": "hnb-expired-test-fixture",
@@ -192,7 +192,7 @@
       "rawEvidenceHash": "b94482d9e27d5a67a4f629709aa462e8014ef04bf55a6cab16868720d191f801",
       "parsedStatus": "VALID_HISTORICAL",
       "stagingStatus": "REVIEW_REQUIRED",
-      "collectionTimestamp": "2026-10-30T15:38:10.291Z",
+      "collectionTimestamp": "2026-11-29T14:18:01.175Z",
       "exclusionReason": null
     },
     {
@@ -292,7 +292,7 @@
       "parsedStatus": "INVALID_VALIDATION_FAILURE",
       "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-10-29T07:31:35.732Z",
-      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2024-12-31 < 2026-10-30)"
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2024-12-31 < 2026-11-29)"
     },
     {
       "offerId": "boc_0e42e41abf28c2cd",
@@ -303,7 +303,7 @@
       "parsedStatus": "INVALID_VALIDATION_FAILURE",
       "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-10-29T07:31:35.768Z",
-      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-09-30 < 2026-10-30)"
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-09-30 < 2026-11-29)"
     },
     {
       "offerId": "boc-expired-test-fixture",
@@ -313,7 +313,7 @@
       "rawEvidenceHash": "b93c50b97a2bcb70bc37259aee92ab912608ee756537eb59c522ff531beb5f0c",
       "parsedStatus": "VALID_HISTORICAL",
       "stagingStatus": "REVIEW_REQUIRED",
-      "collectionTimestamp": "2026-10-30T15:38:10.291Z",
+      "collectionTimestamp": "2026-11-29T14:18:01.214Z",
       "exclusionReason": null
     },
     {
@@ -366,10 +366,10 @@
       "sourceType": "AUTHENTIC_CACHED_SNAPSHOT",
       "snapshotId": "holdout-sampath-5",
       "rawEvidenceHash": "6fa91717fd39bbad0ca1ece2e9c09f5d1da4bcdaae12d4290be2530cc2ef0b9b",
-      "parsedStatus": "VALID",
-      "stagingStatus": "REVIEW_REQUIRED",
+      "parsedStatus": "INVALID_VALIDATION_FAILURE",
+      "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-10-17T17:26:07.036Z",
-      "exclusionReason": null
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-10-31 < 2026-11-29)"
     },
     {
       "offerId": "sampath_301",
@@ -424,7 +424,7 @@
       "parsedStatus": "INVALID_VALIDATION_FAILURE",
       "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-10-29T07:31:35.768Z",
-      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-08-31 < 2026-10-30)"
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-08-31 < 2026-11-29)"
     },
     {
       "offerId": "sampath-expired-test-fixture",
@@ -434,7 +434,7 @@
       "rawEvidenceHash": "b4d874618eb96b2c147a9296dffd5c4fd87d3a21f8230fbf50f9f47bd21b0471",
       "parsedStatus": "VALID_HISTORICAL",
       "stagingStatus": "REVIEW_REQUIRED",
-      "collectionTimestamp": "2026-10-30T15:38:10.292Z",
+      "collectionTimestamp": "2026-11-29T14:18:01.219Z",
       "exclusionReason": null
     },
     {
@@ -443,10 +443,10 @@
       "sourceType": "AUTHENTIC_CACHED_SNAPSHOT",
       "snapshotId": "holdout-peoples-1",
       "rawEvidenceHash": "46c44a99608a9dd289855e4c6a9eff2a12bde438b5becc24b4078f80ddd757ed",
-      "parsedStatus": "VALID",
-      "stagingStatus": "REVIEW_REQUIRED",
+      "parsedStatus": "INVALID_VALIDATION_FAILURE",
+      "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-09-04T12:46:07.281Z",
-      "exclusionReason": null
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-10-31 < 2026-11-29)"
     },
     {
       "offerId": "peoples_siddhalepa-clinics-25-off-credit",
@@ -454,10 +454,10 @@
       "sourceType": "AUTHENTIC_CACHED_SNAPSHOT",
       "snapshotId": "holdout-peoples-2",
       "rawEvidenceHash": "9d1edf70e7dab9b7720cc0f870a838affb6a0f8dd8bf8a1b57637423aa3887d3",
-      "parsedStatus": "VALID",
-      "stagingStatus": "REVIEW_REQUIRED",
+      "parsedStatus": "INVALID_VALIDATION_FAILURE",
+      "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-09-04T12:46:07.289Z",
-      "exclusionReason": null
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-10-31 < 2026-11-29)"
     },
     {
       "offerId": "peoples_siddhalepa-ayurveda-hospital-20-off-debit",
@@ -465,10 +465,10 @@
       "sourceType": "AUTHENTIC_CACHED_SNAPSHOT",
       "snapshotId": "holdout-peoples-3",
       "rawEvidenceHash": "bf977eec27f77d07a230f1ad98844408622d30eaafd723dbb486dfed50410c13",
-      "parsedStatus": "VALID",
-      "stagingStatus": "REVIEW_REQUIRED",
+      "parsedStatus": "INVALID_VALIDATION_FAILURE",
+      "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-09-04T12:46:07.303Z",
-      "exclusionReason": null
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-10-31 < 2026-11-29)"
     },
     {
       "offerId": "peoples_amaara-sky-hotel-kandy-30-off-credit",
@@ -476,10 +476,10 @@
       "sourceType": "AUTHENTIC_CACHED_SNAPSHOT",
       "snapshotId": "holdout-peoples-5",
       "rawEvidenceHash": "f7552f8eedc41bad8831003de67f9ebd5891f63ff4e2f0dda4912c564dd8ff91",
-      "parsedStatus": "VALID",
-      "stagingStatus": "REVIEW_REQUIRED",
+      "parsedStatus": "INVALID_VALIDATION_FAILURE",
+      "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-09-04T12:46:45.794Z",
-      "exclusionReason": null
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-10-31 < 2026-11-29)"
     },
     {
       "offerId": "peoples_b8866cc494b8_cargills-food-city",
@@ -548,6 +548,17 @@
       "exclusionReason": null
     },
     {
+      "offerId": "peoples_siddhalepa-ayurveda-hospital-30-off-credit",
+      "bank": "peoples",
+      "sourceType": "AUTHENTIC_CACHED_SNAPSHOT",
+      "snapshotId": "holdout-peoples-1",
+      "rawEvidenceHash": "46c44a99608a9dd289855e4c6a9eff2a12bde438b5becc24b4078f80ddd757ed",
+      "parsedStatus": "EXPIRED_HISTORICAL_STAGED_FOR_REVIEW",
+      "stagingStatus": "REVIEW_REQUIRED",
+      "collectionTimestamp": "2026-09-04T12:46:07.281Z",
+      "exclusionReason": "Rehearsal duplicate-step injection of items[0] without validation gate"
+    },
+    {
       "offerId": "peoples-expired-test-fixture",
       "bank": "peoples",
       "sourceType": "SYNTHETIC_EXPIRED_FIXTURE",
@@ -555,7 +566,7 @@
       "rawEvidenceHash": "6edaa1942b4931f10bd61b6e0e2d4895dd66ae189dbaf74a5d1ee2112fcf2275",
       "parsedStatus": "VALID_HISTORICAL",
       "stagingStatus": "REVIEW_REQUIRED",
-      "collectionTimestamp": "2026-10-30T15:38:10.302Z",
+      "collectionTimestamp": "2026-11-29T14:18:01.241Z",
       "exclusionReason": null
     },
     {
@@ -655,7 +666,7 @@
       "parsedStatus": "INVALID_VALIDATION_FAILURE",
       "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-10-29T07:31:35.769Z",
-      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-07-31 < 2026-10-30)"
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-07-31 < 2026-11-29)"
     },
     {
       "offerId": "seylan_jetwing-hotels",
@@ -676,7 +687,7 @@
       "rawEvidenceHash": "0c82ac7d7b2539effd863fb0d06bf868f862a7d1463b5f371d9e6a034f8890e7",
       "parsedStatus": "VALID_HISTORICAL",
       "stagingStatus": "REVIEW_REQUIRED",
-      "collectionTimestamp": "2026-10-30T15:38:10.303Z",
+      "collectionTimestamp": "2026-11-29T14:18:01.244Z",
       "exclusionReason": null
     },
     {
@@ -688,7 +699,7 @@
       "parsedStatus": "INVALID_VALIDATION_FAILURE",
       "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-09-04T13:02:24.754Z",
-      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2025-12-31 < 2026-10-30)"
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2025-12-31 < 2026-11-29)"
     },
     {
       "offerId": "nsb_enjoy-a-20-off-at-kelly-felder-with-your-nsb-mas",
@@ -710,7 +721,7 @@
       "parsedStatus": "INVALID_VALIDATION_FAILURE",
       "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-09-04T13:02:24.767Z",
-      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2025-12-31 < 2026-10-30)"
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2025-12-31 < 2026-11-29)"
     },
     {
       "offerId": "nsb_enjoy-a-10-off-at-taru-villas-levita-taru-villas",
@@ -721,7 +732,7 @@
       "parsedStatus": "INVALID_VALIDATION_FAILURE",
       "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-09-04T13:02:24.768Z",
-      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2025-12-31 < 2026-10-30)"
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2025-12-31 < 2026-11-29)"
     },
     {
       "offerId": "nsb_enjoy-a-10-off-at-hayleys-hotels-with-your-nsb-m",
@@ -732,7 +743,7 @@
       "parsedStatus": "INVALID_VALIDATION_FAILURE",
       "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-09-04T13:02:24.770Z",
-      "exclusionReason": "validityPeriods[0]: validFrom (2026-09-04) is after validTo (2025-12-20); validityPeriods: Offer is fully expired (latest validTo 2025-12-20 < 2026-10-30)"
+      "exclusionReason": "validityPeriods[0]: validFrom (2026-09-04) is after validTo (2025-12-20); validityPeriods: Offer is fully expired (latest validTo 2025-12-20 < 2026-11-29)"
     },
     {
       "offerId": "nsb_arpico",
@@ -808,7 +819,7 @@
       "rawEvidenceHash": "7d26bc24fe44297699d259248e6eec28c494fb7044063064e581ae895f634009",
       "parsedStatus": "VALID_HISTORICAL",
       "stagingStatus": "REVIEW_REQUIRED",
-      "collectionTimestamp": "2026-10-30T15:38:10.303Z",
+      "collectionTimestamp": "2026-11-29T14:18:01.246Z",
       "exclusionReason": null
     },
     {
@@ -820,7 +831,7 @@
       "parsedStatus": "INVALID_VALIDATION_FAILURE",
       "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-10-16T08:35:52.422Z",
-      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-10-24 < 2026-10-30)"
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-10-24 < 2026-11-29)"
     },
     {
       "offerId": "combank_22a64f4c555b",
@@ -831,7 +842,7 @@
       "parsedStatus": "INVALID_VALIDATION_FAILURE",
       "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-10-16T08:35:52.430Z",
-      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-10-27 < 2026-10-30)"
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-10-27 < 2026-11-29)"
     },
     {
       "offerId": "combank_e3e5410c444a",
@@ -842,7 +853,7 @@
       "parsedStatus": "INVALID_VALIDATION_FAILURE",
       "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-10-16T08:35:52.433Z",
-      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-10-27 < 2026-10-30)"
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-10-27 < 2026-11-29)"
     },
     {
       "offerId": "combank_70264eb81fd6",
@@ -850,10 +861,10 @@
       "sourceType": "AUTHENTIC_CACHED_SNAPSHOT",
       "snapshotId": "holdout-combank-4",
       "rawEvidenceHash": "c0a71bdd76a0cc5a5c0669ac980250cbbeb17697441fedcfe36fc32031e841de",
-      "parsedStatus": "VALID",
-      "stagingStatus": "REVIEW_REQUIRED",
+      "parsedStatus": "INVALID_VALIDATION_FAILURE",
+      "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-10-16T08:35:52.435Z",
-      "exclusionReason": null
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-10-31 < 2026-11-29)"
     },
     {
       "offerId": "combank_f080849d2809",
@@ -861,10 +872,10 @@
       "sourceType": "AUTHENTIC_CACHED_SNAPSHOT",
       "snapshotId": "holdout-combank-5",
       "rawEvidenceHash": "bb8eb0e39a2db39ee1cea5ec107e1a91bcdfcd078e8a86d333a5f373ffc5ba66",
-      "parsedStatus": "VALID",
-      "stagingStatus": "REVIEW_REQUIRED",
+      "parsedStatus": "INVALID_VALIDATION_FAILURE",
+      "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-10-16T08:35:52.436Z",
-      "exclusionReason": null
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-10-31 < 2026-11-29)"
     },
     {
       "offerId": "combank_0c71f49f5e0f",
@@ -919,7 +930,7 @@
       "parsedStatus": "INVALID_VALIDATION_FAILURE",
       "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-10-29T07:31:35.771Z",
-      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-08-31 < 2026-10-30)"
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-08-31 < 2026-11-29)"
     },
     {
       "offerId": "combank_96213e48a116",
@@ -940,7 +951,7 @@
       "rawEvidenceHash": "866a480db5c23ccba297d1ec8cd479a025140571dd5ef05adb4302dc8fc30fe3",
       "parsedStatus": "VALID_HISTORICAL",
       "stagingStatus": "REVIEW_REQUIRED",
-      "collectionTimestamp": "2026-10-30T15:38:10.303Z",
+      "collectionTimestamp": "2026-11-29T14:18:01.249Z",
       "exclusionReason": null
     },
     {
@@ -1040,7 +1051,7 @@
       "parsedStatus": "INVALID_VALIDATION_FAILURE",
       "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-10-29T07:31:35.768Z",
-      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-07-31 < 2026-10-30)"
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-07-31 < 2026-11-29)"
     },
     {
       "offerId": "ndb_tangerine",
@@ -1061,7 +1072,7 @@
       "rawEvidenceHash": "924b67358e32e342008b440cd87d8556039fc25628141be25ac02e52adce8962",
       "parsedStatus": "VALID_HISTORICAL",
       "stagingStatus": "REVIEW_REQUIRED",
-      "collectionTimestamp": "2026-10-30T15:38:10.304Z",
+      "collectionTimestamp": "2026-11-29T14:18:01.251Z",
       "exclusionReason": null
     },
     {
@@ -1158,10 +1169,10 @@
       "sourceType": "AUTHENTIC_CACHED_SNAPSHOT",
       "snapshotId": "holdout-shared-dfcc-singer",
       "rawEvidenceHash": "c6ebc0b3b2366c238d46efeb7c9e24fa376bc2d1bafdc783603aac7b5247d982",
-      "parsedStatus": "VALID_DUPLICATE_CANDIDATE",
-      "stagingStatus": "UPDATED_EXISTING_STAGED_ROW",
+      "parsedStatus": "INVALID_VALIDATION_FAILURE",
+      "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-10-29T07:31:35.769Z",
-      "exclusionReason": "Rehearsal duplicate update: upsert modified existing candidate without creating new offer row"
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-10-31 < 2026-11-29)"
     },
     {
       "offerId": "dfcc_keells-super",
@@ -1182,7 +1193,7 @@
       "rawEvidenceHash": "11ac2bbcca5df10a0b557a7b59ea51768c0296167d5e55dc390aedd5efc959c8",
       "parsedStatus": "VALID_HISTORICAL",
       "stagingStatus": "REVIEW_REQUIRED",
-      "collectionTimestamp": "2026-10-30T15:38:10.304Z",
+      "collectionTimestamp": "2026-11-29T14:18:01.253Z",
       "exclusionReason": null
     },
     {
@@ -1282,7 +1293,7 @@
       "parsedStatus": "INVALID_VALIDATION_FAILURE",
       "stagingStatus": "EXCLUDED_FROM_PRIMARY_STAGING",
       "collectionTimestamp": "2026-10-29T07:31:35.769Z",
-      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-08-15 < 2026-10-30)"
+      "exclusionReason": "validityPeriods: Offer is fully expired (latest validTo 2026-08-15 < 2026-11-29)"
     },
     {
       "offerId": "pabc_e6e4ef2460d3",
@@ -1303,7 +1314,7 @@
       "rawEvidenceHash": "d6b58904c889fe9e01fa68373d393b1d96b6ba5e29bd6b6dd7a6ee1d5bd16320",
       "parsedStatus": "VALID_HISTORICAL",
       "stagingStatus": "REVIEW_REQUIRED",
-      "collectionTimestamp": "2026-10-30T15:38:10.304Z",
+      "collectionTimestamp": "2026-11-29T14:18:01.256Z",
       "exclusionReason": null
     }
   ],

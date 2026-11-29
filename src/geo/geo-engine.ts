@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { Offer } from '@/core/types/offers';
+import { Offer } from '@/domain/offers';
 import {
   LocationType,
   GeoResult,
@@ -8,8 +8,8 @@ import {
   GeoOutput,
   GeoOutputMetadata,
   GeoSessionStats,
-} from '@/core/types/geo';
-import { IGeoAdapter } from '@/geo/adapters/geo-adapter.interface';
+} from '@/domain/geo';
+import { IGeoAdapter } from '@/banks/geo-adapter';
 import { classify } from '@/parsing/geo/branch-classifier';
 import { Geocoder } from '@/infrastructure/geo/geocoder';
 import { PlacesClient } from '@/infrastructure/geo/places-client';
@@ -18,8 +18,6 @@ import { LocationScope } from '@/domain/location-scope';
 import { assessAddressQuality } from '@/geo/address-quality';
 import { GeocodingVerifier } from '@/geo/geocoding-verifier';
 import { confirmPlacesMatches } from '@/geo/places-confirmation';
-
-// ─── Config ───────────────────────────────────────────────────────────────────
 
 export interface GeoEngineConfig {
   adapter: IGeoAdapter;
@@ -30,17 +28,7 @@ export interface GeoEngineConfig {
   dryRun?: boolean;
 }
 
-// ─── GeoEngine ────────────────────────────────────────────────────────────────
-
-/**
- * Orchestrates the geocoding pipeline for a bank's scraped offers:
- *
- * 1. Extract location data via the bank's IGeoAdapter
- * 2. Classify each offer (SINGLE / LISTED / CHAIN / ONLINE / NONE)
- * 3. Geocode or Places-search based on classification
- * 4. Deduplicate results by offerId
- * 5. Return structured GeoOutput for JSON serialization
- */
+/** Bank-scoped geocoding pipeline: adapt → classify → geocode/places → dedupe. */
 export class GeoEngine {
   private readonly adapter: IGeoAdapter;
   private readonly geocoder: Geocoder;

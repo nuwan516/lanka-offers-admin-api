@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { ImageResilienceService, ImageMetadata } from '../src/infrastructure/images/image-resilience-service';
+import { ImageResilienceService, ImageMetadata } from '../src/infrastructure/images/image-resilience.service';
 import { PdfTextExtractor } from '../src/infrastructure/pdf/pdf-text-extractor';
 import { parseNDBOffer } from '../src/banks/ndb/ndb-parser';
 import { parseDFCCOffer } from '../src/banks/dfcc/dfcc-parser';

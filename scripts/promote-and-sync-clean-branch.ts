@@ -1,7 +1,7 @@
 import { Pool } from 'pg';
 import * as fs from 'fs';
 import * as path from 'path';
-import { SRI_LANKAN_CITIES } from '../src/core/constants/cities';
+import { SRI_LANKAN_CITIES } from '../src/domain/reference/cities';
 
 interface GeoCacheResult {
   searchAddress: string;

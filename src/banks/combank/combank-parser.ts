@@ -6,8 +6,8 @@ import {
   Offer,
   OfferDetails,
   TransactionRange,
-} from '@/core/types/offers';
-import { PeriodType } from '@/core/types/offers';
+} from '@/domain/offers';
+import { PeriodType } from '@/domain/offers';
 import { parsePeriod } from '@/parsing/period/period-engine';
 import { AddressEngine } from '@/parsing/address/address-engine';
 import { stableHash, stableOfferId } from '@/parsing/normalization/offer-normalizer';

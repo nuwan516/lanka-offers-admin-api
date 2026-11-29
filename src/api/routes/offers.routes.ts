@@ -11,12 +11,12 @@ import {
   WorkflowError,
   reconcileExpiredOffers,
 } from '@/infrastructure/db/offer-workflow-repository';
-import { PUBLIC_LIFECYCLE_STATUSES, type OfferReviewAction } from '@/domain/offer-lifecycle';
+import { PUBLIC_LIFECYCLE_STATUSES, type OfferReviewAction } from '@/domain/lifecycle';
 import { buildOfferListQuery, sanitizePublicOffer } from '@/api/offer-query-scope';
 import { computeThreeWayDiff } from '@/domain/offer-diff';
 import { getDuplicateCandidatesForOffer } from '@/infrastructure/db/duplicate-repository';
-import { statsRepository } from '@/infrastructure/repositories/stats.repository';
-import { validationRepository } from '@/infrastructure/repositories/validation.repository';
+import { statsRepository } from '@/infrastructure/db/stats.repository';
+import { validationRepository } from '@/infrastructure/db/validation.repository';
 import { directLifecyclePatchError } from '@/domain/publication/lifecycle-patch-policy';
 
 const router = Router();
@@ -33,8 +33,10 @@ router.get('/offers', async (req: Request, res: Response) => {
     view, hasPendingCandidate, changeStatus, rulePassed, geoStatus, maxLlmScore,
   } = req.query as Record<string, string | undefined>;
 
+  // This is the admin API — default to admin visibility. Pass scope=public to
+  // exercise the consumer-safe published/unexpired filter from this process.
   const q = buildOfferListQuery({
-    bank, status, search, scope, locationScope, merchant,
+    bank, status, search, scope: scope ?? 'admin', locationScope, merchant,
     view, hasPendingCandidate, changeStatus, rulePassed, geoStatus, maxLlmScore,
   });
 
@@ -134,7 +136,7 @@ router.get('/offers/:id/review', async (req: Request, res: Response) => {
   // Live published baseline = last published scrape evidence + manual_override
   // (manual wins). Do not use raw_offer alone — that hides approved corrections.
   const published = computePublishedBaseline(row);
-  const candidate = row.pending_candidate ?? row.raw_offer;
+  const candidate = row.pending_candidate ?? row.published_candidate ?? row.raw_offer;
   const diff = computeThreeWayDiff(published, candidate, effectiveOffer, row.manual_override, undefined, true);
 
   res.json({

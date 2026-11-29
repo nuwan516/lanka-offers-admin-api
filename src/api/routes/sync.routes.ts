@@ -4,7 +4,7 @@ import {
   syncApprovedOffer,
   bulkSyncApprovedOffers,
 } from '@/infrastructure/db/offer-workflow-repository';
-import { scrapeRunRepository } from '@/infrastructure/repositories/scrape-run.repository';
+import { scrapeRunRepository } from '@/infrastructure/db/scrape-run.repository';
 
 const router = Router();
 

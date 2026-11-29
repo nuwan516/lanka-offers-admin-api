@@ -1,5 +1,5 @@
 /**
- * Operational Alerts & Reliability Health Engine (Batch G)
+ * Operational Alerts & Reliability Health Engine
  *
  * Evaluates actionable conditions:
  * - Multiple consecutive scraper failures (>= 2).

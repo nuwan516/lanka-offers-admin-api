@@ -1,5 +1,5 @@
 /**
- * Deterministic quality-gate decision (Step 2).
+ * Deterministic quality-gate decision.
  *
  * Pure function — no DB/network — so behavior is fully unit-testable and
  * thresholds live in one config location (`src/config/quality-policy.ts`).

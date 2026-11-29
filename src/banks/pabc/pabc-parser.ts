@@ -5,8 +5,8 @@ import {
   Offer,
   OfferDetails,
   TransactionRange,
-} from '@/core/types/offers';
-import { PeriodType } from '@/core/types/offers';
+} from '@/domain/offers';
+import { PeriodType } from '@/domain/offers';
 import { parsePeriod } from '@/parsing/period/period-engine';
 import { AddressEngine } from '@/parsing/address/address-engine';
 import { stableHash, stableOfferId } from '@/parsing/normalization/offer-normalizer';
@@ -165,7 +165,27 @@ function extractMerchantName(description: string, fallback: string): string {
   const atMatch = description.match(new RegExp(`\\bat\\s+([^-,.!]+?)${stopAhead.source}`, 'i'));
   if (atMatch) return atMatch[1].replace(/\s+for\s+.*$/i, '').trim();
 
-  return fallback || description.split(/[.!]/)[0].slice(0, 60).trim();
+  // Bank-wide installment / cashback copy with no venue ("Shop smarter with
+  // Pan Asia Bank Credit Cards and convert any purchase...") — never use the
+  // marketing sentence as merchant.name / title.
+  if (isBankWideCardPromo(description)) return 'Pan Asia Bank';
+
+  const sliced = fallback || description.split(/[.!]/)[0].slice(0, 60).trim();
+  if (isMarketingProseMerchant(sliced)) return 'Pan Asia Bank';
+  return sliced;
+}
+
+function isBankWideCardPromo(description: string): boolean {
+  return (
+    /\bconvert\s+any\s+purchase\b/i.test(description) ||
+    (/\b0%\s+instal?l?ment\b/i.test(description) && !/\bat\s+[A-Z]/i.test(description)) ||
+    /\bshop\s+smarter\s+with\s+pan\s+asia\b/i.test(description)
+  );
+}
+
+function isMarketingProseMerchant(name: string): boolean {
+  return /^(?:shop|enjoy|unlock|convert|spend|get|discover|experience)\b/i.test(name.trim())
+    || /\bpan\s+asia\s+bank\s+credit\s+cards\b/i.test(name);
 }
 
 /** Pull the offer's real expiry phrase out of the description prose. */

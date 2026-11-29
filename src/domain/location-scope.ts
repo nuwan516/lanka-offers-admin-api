@@ -1,30 +1,12 @@
 /**
- * Location Scope & Evidence Certainty for Lanka Offers.
- *
- * Preserves the core principle:
- *   "Never create geographic or merchant certainty that the source evidence does not support."
- *
- * Distinguishes:
- * - EXPLICIT_BRANCH   → specific physical address or branch explicitly named
- * - MULTIPLE_BRANCHES → multiple named branches explicitly listed
- * - SELECTED_OUTLETS  → "selected outlets" without branch list (PRESERVE UNCERTAINTY!)
- * - DISTRICT_REGION   → regional restriction, e.g. "selected Colombo outlets"
- * - NATIONWIDE        → applies islandwide / all merchant outlets
- * - ONLINE            → online purchase / mobile app / digital only (no physical venue)
- * - UNRESOLVED        → insufficient evidence in source
+ * Location-scope classification from source evidence.
+ * Never create geographic certainty the source does not support.
  */
 
-import { SRI_LANKAN_CITIES } from '@/core/constants/cities';
+import { SRI_LANKAN_CITIES } from '@/domain/reference/cities';
+import { LocationScope } from '@/domain/enums';
 
-export enum LocationScope {
-  EXPLICIT_BRANCH = 'EXPLICIT_BRANCH',
-  MULTIPLE_BRANCHES = 'MULTIPLE_BRANCHES',
-  SELECTED_OUTLETS = 'SELECTED_OUTLETS',
-  DISTRICT_REGION = 'DISTRICT_REGION',
-  NATIONWIDE = 'NATIONWIDE',
-  ONLINE = 'ONLINE',
-  UNRESOLVED = 'UNRESOLVED',
-}
+export { LocationScope };
 
 export type AddressPrecision =
   | 'EXACT_STREET_ADDRESS'

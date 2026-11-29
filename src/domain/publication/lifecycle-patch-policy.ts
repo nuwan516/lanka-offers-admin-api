@@ -1,4 +1,4 @@
-import { LIFECYCLE_STATUSES } from '@/domain/offer-lifecycle';
+import { LIFECYCLE_STATUSES } from '@/domain/lifecycle';
 
 /** Returns a client-facing error when PATCH is used as a lifecycle API. */
 export function directLifecyclePatchError(body: unknown): string {

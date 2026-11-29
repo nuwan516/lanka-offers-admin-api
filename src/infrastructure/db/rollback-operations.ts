@@ -10,7 +10,7 @@
  * - Idempotent: repeated calls safely return already_rolled_back.
  */
 
-import { pool, withTransaction } from './db-client';
+import { withTransaction } from './db-client';
 import { logHistory, type OfferWorkflowRow } from './offer-workflow-repository';
 
 export interface ScrapeRunRollbackSummary {

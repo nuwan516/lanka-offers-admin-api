@@ -1,5 +1,5 @@
 import { BaseScraper, ScraperConfig } from '@/banks/base-scraper';
-import { Offer } from '@/core/types/offers';
+import { Offer } from '@/domain/offers';
 import { BankCategory, NSB_CATEGORIES } from '@/config/banks';
 import { NSBFetcher } from './nsb-fetcher';
 import { NSBListItem, NSBRawOffer, parseNSBOffer } from './nsb-parser';

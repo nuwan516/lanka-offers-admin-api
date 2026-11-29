@@ -7,7 +7,7 @@
  * be written as a branch coordinate.
  */
 
-import { SRI_LANKAN_CITIES } from '@/core/constants/cities';
+import { SRI_LANKAN_CITIES } from '@/domain/reference/cities';
 
 export interface PlacesMatchInput {
   placeId?: string;

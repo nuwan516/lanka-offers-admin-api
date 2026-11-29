@@ -1,4 +1,4 @@
-import { Offer } from '@/core/types/offers';
+import { Offer } from '@/domain/offers';
 import { HttpClient } from '@/infrastructure/http/http-client';
 import { Logger } from '@/infrastructure/logger/logger';
 import { ConcurrencyPool } from '@/infrastructure/concurrency/concurrency-pool';

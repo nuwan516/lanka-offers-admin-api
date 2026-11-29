@@ -1,8 +1,8 @@
-import { RealPostgresHarness } from '../../src/test/real-postgres-harness';
+import { RealPostgresHarness } from './support/real-postgres-harness';
 import { parseHNBDetail } from '../../src/banks/hnb/hnb-parser';
-import { PeriodType, RecurrenceType } from '../../src/core/types/offers';
-import { ValidationPipeline } from '../../src/parsing/validators/validation-pipeline';
-import { UnifiedOfferOrchestrator } from '../../src/parsing/validators/unified-offer-orchestrator';
+import { PeriodType, RecurrenceType } from '../../src/domain/offers';
+import { ValidationPipeline } from '../../src/api/services/validation-pipeline.service';
+import { UnifiedOfferOrchestrator } from '../../src/api/services/unified-offer-orchestrator.service';
 import { computeOfferContentHash } from '../../src/parsing/normalization/offer-normalizer';
 import {
   createScrapeRun,

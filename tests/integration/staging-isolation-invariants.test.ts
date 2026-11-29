@@ -14,10 +14,10 @@
  * 10. The EXPIRED status is fully compatible with DB constraints and API queries.
  */
 
-import { RealPostgresHarness } from '../../src/test/real-postgres-harness';
-import { Offer, PeriodType, RecurrenceType } from '../../src/core/types/offers';
-import { UnifiedOfferOrchestrator } from '../../src/parsing/validators/unified-offer-orchestrator';
-import { toFullOfferValidationProposal } from '../../src/llm/schemas/offer-validation.schema';
+import { RealPostgresHarness } from './support/real-postgres-harness';
+import { Offer, PeriodType, RecurrenceType } from '../../src/domain/offers';
+import { UnifiedOfferOrchestrator } from '../../src/api/services/unified-offer-orchestrator.service';
+import { toFullOfferValidationProposal } from '../../src/validation/schemas/offer-validation.schema';
 import { computeOfferContentHash } from '../../src/parsing/normalization/offer-normalizer';
 import {
   createScrapeRun,

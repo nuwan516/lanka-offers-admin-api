@@ -1,4 +1,4 @@
-import { RealPostgresHarness } from '../src/test/real-postgres-harness';
+import { RealPostgresHarness } from '../tests/integration/support/real-postgres-harness';
 import { Client } from 'pg';
 import 'dotenv/config';
 

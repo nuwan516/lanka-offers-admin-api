@@ -9,7 +9,7 @@
  */
 
 import { LocationScope } from './location-scope';
-import { SRI_LANKAN_CITIES } from '@/core/constants/cities';
+import { SRI_LANKAN_CITIES } from '@/domain/reference/cities';
 
 export type ParticipationStatus =
   | 'SOURCE_VERIFIED'  // Explicitly enumerated or confirmed participating in bank source

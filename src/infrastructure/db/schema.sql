@@ -432,4 +432,128 @@ CREATE TABLE IF NOT EXISTS scheduler_config (
   retry_count   INTEGER DEFAULT 0
 );
 
+-- ── Consumer engagement (banners + submit-offer prompt) ──────────────────────
+-- Numbered migration: 007_consumer_engagement.sql
+CREATE TABLE IF NOT EXISTS consumer_banners (
+  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title            TEXT NOT NULL,
+  subtitle         TEXT,
+  image_url        TEXT,
+  cta_text         TEXT,
+  cta_url          TEXT,
+  placement        TEXT NOT NULL,
+  active_from      TIMESTAMPTZ,
+  active_to        TIMESTAMPTZ,
+  priority         INTEGER NOT NULL DEFAULT 100,
+  is_active        BOOLEAN NOT NULL DEFAULT FALSE,
+  target_audience  TEXT,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT consumer_banners_placement_check CHECK (
+    placement IN (
+      'homepage-hero',
+      'top-bar',
+      'mobile-drawer',
+      'offers-list',
+      'offer-detail'
+    )
+  ),
+  CONSTRAINT consumer_banners_priority_check CHECK (priority >= 0),
+  CONSTRAINT consumer_banners_window_check CHECK (
+    active_from IS NULL OR active_to IS NULL OR active_from <= active_to
+  )
+);
+CREATE INDEX IF NOT EXISTS idx_consumer_banners_public
+  ON consumer_banners (placement, is_active, priority ASC)
+  WHERE is_active = TRUE;
+
+CREATE TABLE IF NOT EXISTS submit_offer_prompt_config (
+  id                      TEXT PRIMARY KEY DEFAULT 'default',
+  enabled                 BOOLEAN NOT NULL DEFAULT FALSE,
+  threshold               INTEGER NOT NULL DEFAULT 100000,
+  threshold_metric        TEXT NOT NULL DEFAULT 'published_offer_count',
+  manual_traction_score   INTEGER NOT NULL DEFAULT 0,
+  title                   TEXT NOT NULL DEFAULT 'Promote your offer with us',
+  body                    TEXT NOT NULL DEFAULT 'Reach shoppers looking for deals across Sri Lanka. Tell us about your promotion and we will help you get listed.',
+  cta_text                TEXT NOT NULL DEFAULT 'Submit your offer',
+  cta_url                 TEXT NOT NULL DEFAULT '',
+  cooldown_days           INTEGER,
+  updated_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT submit_offer_prompt_config_id_check CHECK (id = 'default'),
+  CONSTRAINT submit_offer_prompt_threshold_check CHECK (threshold >= 0),
+  CONSTRAINT submit_offer_prompt_score_check CHECK (manual_traction_score >= 0),
+  CONSTRAINT submit_offer_prompt_metric_check CHECK (
+    threshold_metric IN ('published_offer_count', 'manual_traction_score')
+  ),
+  CONSTRAINT submit_offer_prompt_cooldown_check CHECK (
+    cooldown_days IS NULL OR cooldown_days >= 0
+  )
+);
+INSERT INTO submit_offer_prompt_config (id)
+VALUES ('default')
+ON CONFLICT (id) DO NOTHING;
+
+-- ── Push notifications + anonymous device tokens (privacy-first) ─────────────
+-- Numbered migration: 008_push_notifications.sql
+CREATE TABLE IF NOT EXISTS push_notifications (
+  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title            TEXT NOT NULL,
+  body             TEXT NOT NULL,
+  image_url        TEXT,
+  deep_link        TEXT,
+  audience_type    TEXT NOT NULL DEFAULT 'all',
+  audience_values  TEXT[] NOT NULL DEFAULT '{}',
+  status           TEXT NOT NULL DEFAULT 'draft',
+  scheduled_at     TIMESTAMPTZ,
+  sent_at          TIMESTAMPTZ,
+  fcm_message_id   TEXT,
+  error_message    TEXT,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT push_notifications_audience_type_check CHECK (
+    audience_type IN ('all', 'banks', 'categories')
+  ),
+  CONSTRAINT push_notifications_status_check CHECK (
+    status IN ('draft', 'scheduled', 'sending', 'sent', 'failed', 'cancelled')
+  ),
+  CONSTRAINT push_notifications_audience_values_check CHECK (
+    (audience_type = 'all' AND cardinality(audience_values) = 0)
+    OR (audience_type <> 'all' AND cardinality(audience_values) > 0)
+  )
+);
+CREATE INDEX IF NOT EXISTS idx_push_notifications_status_scheduled
+  ON push_notifications (status, scheduled_at ASC)
+  WHERE status = 'scheduled';
+CREATE INDEX IF NOT EXISTS idx_push_notifications_sent
+  ON push_notifications (sent_at DESC NULLS LAST)
+  WHERE status = 'sent';
+
+CREATE TABLE IF NOT EXISTS device_tokens (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  fcm_token     TEXT NOT NULL,
+  platform      TEXT NOT NULL,
+  topics        TEXT[] NOT NULL DEFAULT ARRAY['audience_all']::TEXT[],
+  locale        TEXT,
+  last_seen_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT device_tokens_fcm_token_unique UNIQUE (fcm_token),
+  CONSTRAINT device_tokens_platform_check CHECK (
+    platform IN ('web', 'android', 'ios')
+  ),
+  CONSTRAINT device_tokens_topics_check CHECK (cardinality(topics) > 0)
+);
+CREATE INDEX IF NOT EXISTS idx_device_tokens_topics
+  ON device_tokens USING GIN (topics);
+CREATE INDEX IF NOT EXISTS idx_device_tokens_last_seen
+  ON device_tokens (last_seen_at DESC);
+
+CREATE TABLE IF NOT EXISTS notification_reads (
+  device_token_id   UUID NOT NULL REFERENCES device_tokens (id) ON DELETE CASCADE,
+  notification_id   UUID NOT NULL REFERENCES push_notifications (id) ON DELETE CASCADE,
+  read_at           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (device_token_id, notification_id)
+);
+CREATE INDEX IF NOT EXISTS idx_notification_reads_notification
+  ON notification_reads (notification_id);
+
 

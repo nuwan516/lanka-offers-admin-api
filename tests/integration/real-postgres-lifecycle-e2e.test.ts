@@ -1,7 +1,7 @@
-import { RealPostgresHarness } from '../../src/test/real-postgres-harness';
+import { RealPostgresHarness } from './support/real-postgres-harness';
 import { parseHNBDetail } from '../../src/banks/hnb/hnb-parser';
 import { parseComBankOffer, ComBankRawOffer } from '../../src/banks/combank/combank-parser';
-import { OfferValidator } from '../../src/parsing/validators/offer-validator';
+import { OfferValidator } from '../../src/validation/offer-validator';
 import { computeOfferContentHash } from '../../src/parsing/normalization/offer-normalizer';
 import { decideOfferQuality } from '../../src/domain/offer-quality-decision';
 import { resolveCanonicalMerchant } from '../../src/domain/merchant-canonicalizer';

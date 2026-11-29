@@ -6,8 +6,8 @@ import {
   Offer,
   OfferDetails,
   TransactionRange,
-} from '@/core/types/offers';
-import { PeriodType } from '@/core/types/offers';
+} from '@/domain/offers';
+import { PeriodType } from '@/domain/offers';
 import { parsePeriod } from '@/parsing/period/period-engine';
 import { AddressEngine } from '@/parsing/address/address-engine';
 import { stripHtml } from '@/parsing/text/html';
@@ -128,10 +128,55 @@ export function parseSeylanOffer(raw: SeylanRawOffer): Offer | null {
     },
     cardEligibility,
     images: { logo: image, gallery: image ? [image] : [], images: image ? [image] : [] },
-    validityPeriods: parsePeriod(raw.validity || offerText, { defaultPeriodType: PeriodType.OFFER }),
+    validityPeriods: parsePeriod(extractSeylanPeriodText(raw.validity, offerText), {
+      defaultPeriodType: PeriodType.OFFER,
+    }),
     contentHash: stableHash(['seylan', title, offerText, raw.validity], 64),
     rawHtml: raw.rawDetailHtml,
   };
+}
+
+const MONTH_TOKEN =
+  'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+
+/** Prefer a date-bearing validity snippet over long discount/terms copy. */
+export function extractSeylanPeriodText(validity: string, offerText: string): string {
+  const combined = [validity, offerText].filter(Boolean).join('\n');
+
+  // Headline span with year: "15th November - 25th December 2026"
+  const span = combined.match(
+    new RegExp(
+      `\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:${MONTH_TOKEN})\\s*[-–]\\s*\\d{1,2}(?:st|nd|rd|th)?\\s+(?:${MONTH_TOKEN})\\s+20\\d{2}\\b`,
+      'i',
+    ),
+  );
+  if (span) return span[0].trim();
+
+  // "Offer valid until/from …" — not "valid at <merchant>"
+  const until = combined.match(
+    /\b(?:offer\s+)?valid\s+(?:until|till|from|on)\s+[^.]{5,100}/i,
+  );
+  if (until && /\d{4}|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*/i.test(until[0])) {
+    return until[0].trim();
+  }
+
+  const period = combined.match(/(?:promo|offer)\s*period[^\-–:]*[-–:]\s*[^.]+/i);
+  if (period) return period[0].trim();
+
+  // Tier windows without a year headline: "from 15-Nov to 30-Nov … from 01-Dec to 25-Dec"
+  const windows = [
+    ...combined.matchAll(
+      new RegExp(
+        `\\bfrom\\s+\\d{1,2}(?:st|nd|rd|th)?(?:\\s+|[-/])(?:${MONTH_TOKEN})(?:\\s+20\\d{2})?\\s+to\\s+\\d{1,2}(?:st|nd|rd|th)?(?:\\s+|[-/])(?:${MONTH_TOKEN})(?:\\s+20\\d{2})?`,
+        'gi',
+      ),
+    ),
+  ].map((m) => m[0].trim());
+  if (windows.length > 0) return windows.join('; ');
+
+  if (validity && /\d{4}/.test(validity)) return validity;
+  if (offerText && /\d{4}/.test(offerText)) return offerText;
+  return validity || offerText;
 }
 
 function buildImage(url: string, alt: string): ImageInfo {

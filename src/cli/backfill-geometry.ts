@@ -1,6 +1,6 @@
 #!/usr/bin/env ts-node
 /**
- * Safe PostGIS Geometry Backfill Utility (Batch E3)
+ * Safe PostGIS Geometry Backfill Utility
  *
  * Usage:
  *   npx ts-node -r tsconfig-paths/register src/cli/backfill-geometry.ts --dry-run

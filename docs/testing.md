@@ -23,7 +23,7 @@ Lanka Offers maintains an exhaustive automated testing suite (> 1,200 tests acro
 
 ## 3. The PGlite Real-Postgres Harness
 
-Located in `admin/api/src/test/real-postgres-harness.ts`:
+Located in `admin/api/tests/integration/support/real-postgres-harness.ts`:
 
 ### How it Works
 1. Spawns an isolated in-memory PostgreSQL WASM instance.

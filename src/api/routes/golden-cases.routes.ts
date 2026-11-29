@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { goldenCasesRepository } from '@/infrastructure/repositories/golden-cases.repository';
+import { goldenCasesRepository } from '@/infrastructure/db/golden-cases.repository';
 import { evaluateRulesForField, areGoldenValuesEqual } from '@/banks/bank-rules-loader';
 
 const router = Router();

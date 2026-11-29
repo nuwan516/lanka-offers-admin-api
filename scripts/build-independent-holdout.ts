@@ -14,8 +14,8 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { Offer } from '../src/core/types/offers';
-import { BENCHMARK_CORPUS } from '../tests/banks/accuracy-benchmark.test';
+import { Offer } from '../src/domain/offers';
+import { BENCHMARK_CORPUS } from '../tests/unit/banks/accuracy-benchmark.test';
 import { parseHNBDetail } from '../src/banks/hnb/hnb-parser';
 import { parseBOCOffer } from '../src/banks/boc/boc-parser';
 import { parseSampathOffer } from '../src/banks/sampath/sampath-parser';
@@ -108,7 +108,7 @@ export function buildHoldoutDataset(): HoldoutOffer[] {
   // Source 1: 46 Unseen offers from tests/geo/fixtures/50-offers-gold-standard.json
   // (Excluding the 4 optimization cases: hnb-3, seylan-2, ndb-1, peoples-4)
   // ══════════════════════════════════════════════════════════════════════════
-  const gold50Path = path.resolve(__dirname, '../tests/geo/fixtures/50-offers-gold-standard.json');
+  const gold50Path = path.resolve(__dirname, '../tests/unit/geo/fixtures/50-offers-gold-standard.json');
   const gold50 = JSON.parse(fs.readFileSync(gold50Path, 'utf8'));
   const excludedIds = new Set(['hnb-3', 'seylan-2', 'ndb-1', 'peoples-4']);
 

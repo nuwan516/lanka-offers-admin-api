@@ -1,5 +1,5 @@
 import { BaseScraper, ScraperConfig } from '@/banks/base-scraper';
-import { Offer } from '@/core/types/offers';
+import { Offer } from '@/domain/offers';
 import { BankCategory, BOC_CATEGORIES } from '@/config/banks';
 import { BOCFetcher } from './boc-fetcher';
 import { BOCRawOffer, parseBOCOffer } from './boc-parser';

@@ -1,6 +1,6 @@
 /**
  * Single configuration location for the automatic quality decision
- * (Step 2). Thresholds are env-driven so business rules never get
+ *. Thresholds are env-driven so business rules never get
  * hardcoded across multiple files.
  */
 function envNumber(name: string, fallback: number): number {

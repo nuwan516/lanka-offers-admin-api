@@ -17,10 +17,10 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
-import { RealPostgresHarness } from '@/test/real-postgres-harness';
+import { RealPostgresHarness } from './support/real-postgres-harness';
 import { sanitizePublicOffer, buildOfferListQuery } from '@/api/offer-query-scope';
 import { exportDryRunArtifacts } from '@/cli/dry-run-exporter';
-import { Offer, PeriodType, RecurrenceType } from '@/core/types/offers';
+import { Offer, PeriodType, RecurrenceType } from '@/domain/offers';
 
 function mockOffer(id: string, bank = 'sampath'): Offer {
   return {

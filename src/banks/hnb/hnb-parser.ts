@@ -1,4 +1,4 @@
-import { Offer, OfferDetails, Merchant, CardEligibility, TransactionRange, InstallmentPlan, ImageInfo, PeriodType } from '@/core/types/offers';
+import { Offer, OfferDetails, Merchant, CardEligibility, TransactionRange, InstallmentPlan, ImageInfo, PeriodType } from '@/domain/offers';
 import { getAddressRejectPatterns } from '@/banks/bank-rules-loader';
 import { parsePeriod } from '@/parsing/period/period-engine';
 import { AddressEngine } from '@/parsing/address/address-engine';
@@ -6,7 +6,11 @@ import { stripHtml } from '@/parsing/text/html';
 import { applyRegexRule, applyKeywordRule, applyTransactionRule } from '@/banks/bank-rules-loader';
 import * as crypto from 'crypto';
 
-const addressEngine = new AddressEngine({ country: 'Sri Lanka', rejectPatterns: () => getAddressRejectPatterns('hnb') });
+const addressEngine = new AddressEngine({
+  country: 'Sri Lanka',
+  fallbackToMerchant: false,
+  rejectPatterns: () => getAddressRejectPatterns('hnb'),
+});
 
 export interface HNBDetailResponse {
     id: string;
@@ -70,8 +74,13 @@ export function parseHNBDetail(
     // 2. Offer details
     const offer = extractOfferDetails(plainText, title, ruleContext);
 
-    // 3. Validity periods
-    const validityPeriods = parsePeriod(plainText, {
+    // 3. Validity periods — prefer the labeled Period: block so installment
+    // copy ("3 & 6 months") and T&C deadline sentences don't drown the engine.
+    const periodBlock = plainText.match(
+        /\bPeriod\s*:\s*([\s\S]*?)(?=\s*(?:Eligibility|Locations?|Contact|Special\s+Terms|General\s+Terms|$))/i,
+    );
+    const periodText = periodBlock?.[1]?.trim() || plainText;
+    const validityPeriods = parsePeriod(periodText, {
         apiFrom: from,
         apiTo: to,
         defaultPeriodType: PeriodType.OFFER,

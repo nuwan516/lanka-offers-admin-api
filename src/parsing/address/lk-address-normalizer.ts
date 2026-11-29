@@ -14,7 +14,7 @@ import {
   findCommercialHub,
   ColomboPostalZone,
   LocationEntry,
-} from '@/core/constants/sri-lanka-geo-catalog';
+} from '@/domain/reference/sri-lanka-geo-catalog';
 
 export type GeoPrecision = 'EXACT_BRANCH' | 'APPROXIMATE_CITY' | 'DISTRICT' | 'UNRESOLVED';
 

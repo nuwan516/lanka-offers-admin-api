@@ -1,27 +1,14 @@
 import { Router, Request, Response } from 'express';
-import { z } from 'zod';
+import { customRuleInputSchema, customRuleUpdateSchema } from '@/validation/schemas/validation.schema';
 import {
   ruleConfigRepository,
   VALIDATION_RULES,
   evalCustomRule,
-} from '@/infrastructure/repositories/rule-config.repository';
-import { validationRepository } from '@/infrastructure/repositories/validation.repository';
+} from '@/infrastructure/db/rule-config.repository';
+import { validationRepository } from '@/infrastructure/db/validation.repository';
 
 const router = Router();
 
-const customRuleInputSchema = z.object({
-  name: z.string().trim().min(1),
-  description: z.string().nullable().optional(),
-  group_name: z.string().optional(),
-  severity: z.string().optional(),
-  field_path: z.string().trim().min(1),
-  operator: z.string().trim().min(1),
-  config: z.record(z.string(), z.unknown()).optional(),
-  notes: z.string().nullable().optional(),
-  banks: z.array(z.string()).nullable().optional(),
-});
-
-const customRuleUpdateSchema = customRuleInputSchema.partial();
 
 // Validation reports
 router.get('/validation', async (req: Request, res: Response) => {

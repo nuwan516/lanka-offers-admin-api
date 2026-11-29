@@ -1,5 +1,5 @@
-import { RealPostgresHarness } from '../../src/test/real-postgres-harness';
-import { statsRepository } from '../../src/infrastructure/repositories/stats.repository';
+import { RealPostgresHarness } from './support/real-postgres-harness';
+import { statsRepository } from '../../src/infrastructure/db/stats.repository';
 import { evaluateOperationalAlerts } from '../../src/domain/operational-alerts';
 import { evaluateDataQualityDrift } from '../../src/domain/drift-monitor';
 

@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import type { Offer } from '@/core/types/offers';
+import type { Offer } from '@/domain/offers';
 import { parseFinancialTerms } from '@/parsing/transaction/transaction-parser';
 
 export interface OfferAccuracyEvaluation {

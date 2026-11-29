@@ -1,12 +1,12 @@
 import 'dotenv/config';
 import * as fs from 'fs';
 import * as path from 'path';
-import { runLlmToolCallingSession } from '../src/llm/llm-tool-session';
-import { OfferToolExecutor } from '../src/llm/tools/offer-tool-executor';
-import { buildOfferEvidenceSnippets } from '../src/parsing/validators/offer-evidence';
-import { OfferCorrectionValidator } from '../src/parsing/validators/offer-correction-validator';
-import { FullOfferValidationProposalSchema } from '../src/llm/schemas/offer-validation.schema';
-import { Offer } from '../src/core/types/offers';
+import { runLlmToolCallingSession } from '../src/infrastructure/llm/llm-tool-session';
+import { OfferToolExecutor } from '../src/infrastructure/llm/tools/offer-tool-executor';
+import { buildOfferEvidenceSnippets } from '../src/validation/offer-evidence';
+import { OfferCorrectionValidator } from '../src/validation/offer-correction-validator';
+import { FullOfferValidationProposalSchema } from '../src/validation/schemas/offer-validation.schema';
+import { Offer } from '../src/domain/offers';
 
 export interface ModelValidationCaseResult {
   offerId: string;
@@ -58,7 +58,7 @@ export interface ModelValidationSummary {
 export async function runExpandedModelValidation(): Promise<ModelValidationSummary> {
   console.log('=== OBJECTIVE 5: EXPANDED REAL-MODEL VALIDATION & TELEMETRY ===');
 
-  const fixturePath = path.resolve(__dirname, '../tests/geo/fixtures/50-offers-gold-standard.json');
+  const fixturePath = path.resolve(__dirname, '../tests/unit/geo/fixtures/50-offers-gold-standard.json');
   const fixtureData = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
 
   // Target representative ambiguous offers across different banks (the exact 4 failing cases from previous run):

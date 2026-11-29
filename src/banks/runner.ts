@@ -1,5 +1,5 @@
 import { IFetcher } from './fetcher';
-import { Offer } from '@/core/types/offers';
+import { Offer } from '@/domain/offers';
 import { BankCategory } from '@/config/banks';
 import { Logger } from '@/infrastructure/logger/logger';
 import { ConcurrencyPool } from '@/infrastructure/concurrency/concurrency-pool';

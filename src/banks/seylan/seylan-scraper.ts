@@ -1,5 +1,5 @@
 import { BaseScraper, ScraperConfig } from '@/banks/base-scraper';
-import { Offer } from '@/core/types/offers';
+import { Offer } from '@/domain/offers';
 import { BankCategory, SEYLAN_CATEGORIES } from '@/config/banks';
 import { SeylanFetcher } from './seylan-fetcher';
 import { parseSeylanOffer, SeylanListItem, SeylanRawOffer } from './seylan-parser';

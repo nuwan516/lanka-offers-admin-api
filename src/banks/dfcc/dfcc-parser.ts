@@ -6,8 +6,8 @@ import {
   Offer,
   OfferDetails,
   TransactionRange,
-} from '@/core/types/offers';
-import { PeriodType } from '@/core/types/offers';
+} from '@/domain/offers';
+import { PeriodType } from '@/domain/offers';
 import { parsePeriod } from '@/parsing/period/period-engine';
 import { AddressEngine } from '@/parsing/address/address-engine';
 import { stableHash, stableOfferId } from '@/parsing/normalization/offer-normalizer';
@@ -58,11 +58,16 @@ export function parseDFCCOffer(raw: DFCCRawOffer): Offer | null {
   if (!title) return null;
   const addresses = addressEngine.extract(description, merchantName);
   const logo = buildImage(detail?.image || listing.imageUrl, title);
-  const cardText = `${listing.cardType} ${description}`;
+  // Listing badges often capture the discount ("25%") via overly-broad CSS —
+  // never treat a percentage as a card product label.
+  const cardLabel = sanitizeDfccCardLabel(listing.cardType);
+  const cardText = `${cardLabel} ${description}`;
 
   const merchant: Merchant = {
     name: merchantName,
-    location: addresses[0]?.split(',')[0]?.trim() ?? null,
+    // Prefer a real extracted address; otherwise keep the venue name as a
+    // non-geocoded location signal (do NOT invent "Merchant, Sri Lanka" pins).
+    location: addresses[0]?.split(',')[0]?.trim() ?? venueLocationHint(merchantName),
     addresses,
     phone: extractPhones(description),
     email: [],
@@ -89,7 +94,7 @@ export function parseDFCCOffer(raw: DFCCRawOffer): Offer | null {
   };
 
   const cardEligibility: CardEligibility = {
-    includedCards: listing.cardType ? [listing.cardType] : [],
+    includedCards: cardLabel ? [cardLabel] : extractCardTypes(cardText),
     excludedCards: [],
     cardTypes: [
       ...(applyKeywordRule('dfcc', 'card_types', cardText, /credit/i, ruleContext) ? ['Credit Card'] : []),
@@ -99,7 +104,7 @@ export function parseDFCCOffer(raw: DFCCRawOffer): Offer | null {
     restrictions: [],
   };
 
-  const sourceId = sourceIdFromUrl(listing.detailUrl) ?? stableHash(['dfcc', listing.detailUrl, listing.cardType]);
+  const sourceId = sourceIdFromUrl(listing.detailUrl) ?? stableHash(['dfcc', listing.detailUrl, cardLabel || listing.discountBadge || '']);
 
   return {
     uniqueId: stableOfferId({
@@ -117,7 +122,7 @@ export function parseDFCCOffer(raw: DFCCRawOffer): Offer | null {
     title,
     category: listing._categoryName ?? 'General',
     categoryId: listing._categoryId ?? null,
-    cardType: listing.cardType,
+    cardType: cardLabel || cardEligibility.cardTypes.join(', '),
     scrapedAt: new Date().toISOString(),
     merchant,
     offer,
@@ -128,7 +133,7 @@ export function parseDFCCOffer(raw: DFCCRawOffer): Offer | null {
     // .cardOfferValid is the real validity line; description (the offer
     // sentence) rarely carries a date at all and is only a fallback.
     validityPeriods: parsePeriod(listing.validityText || description, { defaultPeriodType: PeriodType.OFFER }),
-    contentHash: stableHash(['dfcc', title, description, listing.cardType], 64),
+    contentHash: stableHash(['dfcc', title, description, cardLabel], 64),
     // rawText includes appended PDF terms text when a T&C PDF was found and
     // extracted — full evidence for both parsing and LLM validation.
     rawHtml: [JSON.stringify(listing), detail?.rawText].filter(Boolean).join('\n\n'),
@@ -203,6 +208,28 @@ function cleanMerchantName(value: string | undefined | null): string {
     .replace(/\s+outlets?$/i, '')
     .replace(/\s*,\s*$/i, '')
     .trim();
+}
+
+/** Drop discount badges / savings chips that the listing CSS mislabels as card tags. */
+function sanitizeDfccCardLabel(raw: string | undefined | null): string {
+  const text = (raw ?? '').replace(/\s+/g, ' ').trim();
+  if (!text) return '';
+  if (/^\d+(\.\d+)?\s*%/.test(text)) return '';
+  if (/\b(?:savings?|off)\b/i.test(text) && /\d/.test(text) && !/\b(?:credit|debit|visa|master|amex|card)\b/i.test(text)) {
+    return '';
+  }
+  return text;
+}
+
+/** Soft location signal from a venue-style merchant name (mall/hotel/city suffix). */
+function venueLocationHint(merchantName: string): string | null {
+  if (!merchantName || merchantName === 'Unknown Merchant') return null;
+  const afterDash = merchantName.split(/\s[-–—]\s/).map((p) => p.trim()).filter(Boolean);
+  if (afterDash.length >= 2) {
+    const hint = afterDash[afterDash.length - 1];
+    if (hint.length >= 3 && !/^\d+%/.test(hint)) return hint;
+  }
+  return merchantName;
 }
 
 

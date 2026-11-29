@@ -30,8 +30,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
-import { RealPostgresHarness } from '../../src/test/real-postgres-harness';
-import { OfferValidator } from '../../src/parsing/validators/offer-validator';
+import { RealPostgresHarness } from './support/real-postgres-harness';
+import { OfferValidator } from '../../src/validation/offer-validator';
 import {
   syncApprovedOffer,
   bulkSyncApprovedOffers,
@@ -47,7 +47,7 @@ import {
   upsertOffer,
   type FencingToken,
 } from '../../src/infrastructure/db/offer-repository';
-import { Offer, PeriodType, RecurrenceType } from '../../src/core/types/offers';
+import { Offer, PeriodType, RecurrenceType } from '../../src/domain/offers';
 
 let harness: RealPostgresHarness;
 let poolAdapter: ReturnType<RealPostgresHarness['getPoolAdapter']>;

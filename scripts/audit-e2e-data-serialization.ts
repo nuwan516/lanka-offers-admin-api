@@ -11,13 +11,13 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import assert from 'assert';
-import { Offer, PeriodType, RecurrenceType } from '../src/core/types/offers';
-import { OfferValidator } from '../src/parsing/validators/offer-validator';
+import { Offer, PeriodType, RecurrenceType } from '../src/domain/offers';
+import { OfferValidator } from '../src/validation/offer-validator';
 import { computeOfferContentHash } from '../src/parsing/normalization/offer-normalizer';
 import { BranchParticipationService, ParticipatingBranch } from '../src/domain/participating-branch';
 import { GeocodingVerifier } from '../src/geo/geocoding-verifier';
 import { LocationScope } from '../src/domain/location-scope';
-import { RealPostgresHarness } from '../src/test/real-postgres-harness';
+import { RealPostgresHarness } from '../tests/integration/support/real-postgres-harness';
 import { createScrapeRun, upsertOffer, FencingToken } from '../src/infrastructure/db/offer-repository';
 import { syncApprovedOffer, saveManualCorrection } from '../src/infrastructure/db/offer-workflow-repository';
 

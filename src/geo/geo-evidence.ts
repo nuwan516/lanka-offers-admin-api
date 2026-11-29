@@ -10,8 +10,8 @@
  */
 
 import * as crypto from 'crypto';
-import { Offer } from '@/core/types/offers';
-import { RawValidationData } from '@/core/types/validation';
+import { Offer } from '@/domain/offers';
+import { RawValidationData } from '@/domain/validation';
 import { AddressQuality, assessAddressQuality } from '@/geo/address-quality';
 import { determineLocationScope } from '@/domain/location-scope';
 

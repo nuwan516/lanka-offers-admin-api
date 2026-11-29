@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
-import { z } from 'zod';
-import { bankParserRulesRepository } from '@/infrastructure/repositories/bank-parser-rules.repository';
+import { parserRuleInputSchema, parserRuleUpdateSchema } from '@/validation/schemas/bank-parser-rules.schema';
+import { bankParserRulesRepository } from '@/infrastructure/db/bank-parser-rules.repository';
 import {
   BankParserRule,
   testRuleAgainstRaw,
@@ -11,22 +11,6 @@ import {
 
 const router = Router();
 
-const parserRuleInputSchema = z.object({
-  bank: z.string().trim().min(1),
-  field: z.string().trim().min(1),
-  rule_type: z.string().trim().min(1),
-  pattern: z.string().nullable().optional(),
-  flags: z.string().optional(),
-  capture_group: z.number().int().optional(),
-  notes: z.string().nullable().optional(),
-  priority: z.number().int().optional(),
-  source_path: z.string().nullable().optional(),
-  category: z.string().nullable().optional(),
-  source_type: z.string().nullable().optional(),
-  status: z.string().optional(),
-});
-
-const parserRuleUpdateSchema = parserRuleInputSchema.omit({ bank: true }).partial();
 
 function getCurrentNormalizedValue(
   field: string,

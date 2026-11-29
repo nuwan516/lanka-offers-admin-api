@@ -24,6 +24,10 @@ export function stripHtml(html: string | null | undefined): string {
 export function stripHtmlKeepLines(html: string | null | undefined): string {
     if (!html) return '';
     return html
+        // Drop script/style bodies before tag stripping so CSS/JS never
+        // becomes fake "address" prose (e.g. "@media ..." matching @-venue).
+        .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+        .replace(/<style[\s\S]*?<\/style>/gi, ' ')
         .replace(/<(?:br|\/p|\/div|\/li|\/tr|\/h[1-6])[^>]*>/gi, '\n')
         .replace(/<[^>]*>/g, ' ')
         .replace(/&nbsp;/g, ' ')

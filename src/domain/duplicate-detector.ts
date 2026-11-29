@@ -1,11 +1,11 @@
 /**
- * Deterministic, explainable duplicate scoring (Part 2/3/4/5).
+ * Deterministic, explainable duplicate scoring.
  *
  * No embeddings, no LLM, no fuzzy-search infra. Pure functions only — safe
  * to unit test without a database and cheap enough to run on every
  * NEW/CHANGED offer.
  */
-import type { Offer } from '@/core/types/offers';
+import type { Offer } from '@/domain/offers';
 import { normalizeMerchantName, normalizeWhitespace } from '@/parsing/normalization/offer-normalizer';
 import { getDuplicatePolicyConfig } from '@/config/duplicate-policy';
 import type { DuplicateClassification, DuplicateScoreResult } from '@/domain/duplicate-types';
@@ -51,7 +51,7 @@ function normalizeSourceUrl(url: string | null | undefined): string | null {
   return url.trim().toLowerCase().replace(/[?#].*$/, '').replace(/\/$/, '');
 }
 
-// ─── Validity overlap (Part 5) ───────────────────────────────────────────────
+// ─── Validity overlap ───────────────────────────────────────────────
 
 /**
  * Returns an overlap ratio in [0, 1]. Unknown/missing validity on either
@@ -227,7 +227,7 @@ export function scoreDuplicateCandidate(offerA: Offer, offerB: Offer): Duplicate
 
   if (!sameBank) {
     // Cross-bank pairs are never auto-classified as duplicates, however
-    // similar — eligibility/bank context differs (Part 1/12 Case D).
+    // similar — eligibility/bank context differs.
     classification = score >= policy.likelyThreshold ? 'CROSS_BANK_SIMILAR' : 'NOT_DUPLICATE';
     if (classification === 'CROSS_BANK_SIMILAR') {
       reasons.push('different banks — kept separate despite similarity');

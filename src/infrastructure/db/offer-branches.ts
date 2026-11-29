@@ -1,19 +1,12 @@
 /**
- * Denormalized offer_branches sync.
- *
- * Nearby discovery reads this table with PostGIS ST_DWithin (GIST) instead of
- * unnesting offers.geo_locations + Haversine on every request.
- *
- * Invariants:
- * - Never invents coordinates for ONLINE / NATIONWIDE / UNRESOLVED.
- * - Unconfirmed, rejected, or out-of-country coordinates never become branch rows.
- * - Does not mutate offers.raw_offer (immutable evidence).
- * - Supports both public API shape (lat/lng) and admin GeoLocation (latitude/longitude).
+ * Denormalized offer_branches sync for PostGIS nearby.
+ * Never invents coords for ONLINE / NATIONWIDE / UNRESOLVED; never mutates raw_offer.
  */
 
 import type { PoolClient } from 'pg';
 import { pool } from './db-client';
-import type { GeoLocation } from '@/core/types/offers';
+import type { GeoLocation } from '@/domain/offers';
+import { LocationScope } from '@/domain/enums';
 
 export interface BranchPoint {
   branchName?: string | null;
@@ -27,12 +20,12 @@ type Queryable = {
   query: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[]; rowCount?: number | null }>;
 };
 
-/**
- * Scopes that must never contribute nearby pins, even if JSONB already has coordinates.
- * Island-wide (NATIONWIDE) offers are coverage statements, not branch pins.
- * SELECTED_OUTLETS may still sync when a source-named outlet has confirmed coordinates.
- */
-export const NEARBY_EXCLUDED_SCOPES = ['ONLINE', 'NATIONWIDE', 'UNRESOLVED'] as const;
+/** Scopes that must never become nearby pins (even if JSONB has coordinates). */
+export const NEARBY_EXCLUDED_SCOPES = [
+  LocationScope.ONLINE,
+  LocationScope.NATIONWIDE,
+  LocationScope.UNRESOLVED,
+] as const;
 
 const NON_PHYSICAL_SCOPES = new Set<string>(NEARBY_EXCLUDED_SCOPES);
 
@@ -73,9 +66,13 @@ let postgisAvailable: boolean | null = null;
 
 async function hasPostgis(client: Queryable): Promise<boolean> {
   if (postgisAvailable != null) return postgisAvailable;
+  // Probe via pg_extension — never call PostGIS_Version() inside a writer
+  // transaction: a missing extension aborts the whole TX on Postgres/PGlite.
   try {
-    await client.query(`SELECT PostGIS_Version()`);
-    postgisAvailable = true;
+    const res = await client.query(
+      `SELECT extname FROM pg_extension WHERE extname = 'postgis' LIMIT 1`
+    );
+    postgisAvailable = (res.rows?.length ?? 0) > 0;
   } catch {
     postgisAvailable = false;
   }

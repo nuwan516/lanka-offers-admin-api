@@ -1,6 +1,6 @@
-import { RealPostgresHarness } from '../../src/test/real-postgres-harness';
-import { Offer, PeriodType, RecurrenceType } from '../../src/core/types/offers';
-import { UnifiedOfferOrchestrator } from '../../src/parsing/validators/unified-offer-orchestrator';
+import { RealPostgresHarness } from './support/real-postgres-harness';
+import { Offer, PeriodType, RecurrenceType } from '../../src/domain/offers';
+import { UnifiedOfferOrchestrator } from '../../src/api/services/unified-offer-orchestrator.service';
 import { computeOfferContentHash } from '../../src/parsing/normalization/offer-normalizer';
 import {
   createScrapeRun,
@@ -10,7 +10,11 @@ import {
 import {
   syncApprovedOffer,
   saveManualCorrection,
+  transitionOffer,
+  getOfferWorkflow,
+  computeEffectivePreview,
 } from '../../src/infrastructure/db/offer-workflow-repository';
+import { validationRepository } from '../../src/infrastructure/db/validation.repository';
 import { buildOfferListQuery } from '../../src/api/offer-query-scope';
 
 let harness: RealPostgresHarness;
@@ -358,4 +362,41 @@ describe('EffectiveOffer Persistence & Expiry Separation Integration Tests', () 
     );
     expect(adminResults.rows.some((r: any) => r.id === upsertRes.id)).toBe(true);
   });
+  it('keeps original evidence through rescrape, publish, and republish', async () => {
+    const original = createSampleOffer();
+    const runId = await createScrapeRun(bank, 'full', 'cli', leaseToken);
+    const inserted = await upsertOffer(original, runId, { lifecycleStatus: 'REVIEW_REQUIRED' }, leaseToken);
+    const candidate = createSampleOffer({ uniqueId: original.uniqueId, title: 'Updated bank promotion' });
+    await upsertOffer(candidate, runId, { lifecycleStatus: 'REVIEW_REQUIRED' }, leaseToken);
+    let row = (await getOfferWorkflow(inserted.id))!;
+    expect(row.raw_offer).toEqual(original);
+    expect(row.pending_candidate?.title).toBe(candidate.title);
+    await saveManualCorrection(inserted.id, { title: 'Operator approved title' });
+    await transitionOffer(inserted.id, 'APPROVE');
+    expect((await syncApprovedOffer(inserted.id, leaseToken)).outcome).toBe('published');
+    row = (await getOfferWorkflow(inserted.id))!;
+    expect(row.raw_offer).toEqual(original);
+    expect(row.pending_candidate).toBeNull();
+    expect(row.published_candidate?.title).toBe(candidate.title);
+    expect(computeEffectivePreview(row).title).toBe('Operator approved title');
+    const nextCandidate = createSampleOffer({ uniqueId: original.uniqueId, title: 'Next bank promotion' });
+    await upsertOffer(nextCandidate, runId, { lifecycleStatus: 'REVIEW_REQUIRED' }, leaseToken);
+    row = (await getOfferWorkflow(inserted.id))!;
+    expect(row.db_status).toBe('PUBLISHED');
+    expect(row.raw_offer).toEqual(original);
+    expect(row.pending_candidate?.title).toBe(nextCandidate.title);
+    expect(row.published_candidate?.title).toBe(candidate.title);
+    await transitionOffer(inserted.id, 'APPROVE');
+    expect((await syncApprovedOffer(inserted.id, leaseToken)).outcome).toBe('published');
+    await transitionOffer(inserted.id, 'UNPUBLISH');
+    await transitionOffer(inserted.id, 'APPROVE');
+    expect((await syncApprovedOffer(inserted.id, leaseToken)).outcome).toBe('published');
+    row = (await getOfferWorkflow(inserted.id))!;
+    expect(row.raw_offer).toEqual(original);
+    expect(row.published_candidate?.title).toBe(nextCandidate.title);
+    expect(row.title).toBe('Operator approved title');
+    const revalidation = await validationRepository.getOffersForRevalidation(bank, inserted.id);
+    expect(revalidation[0].raw_offer.title).toBe(nextCandidate.title);
+  });
+
 });

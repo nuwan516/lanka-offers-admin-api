@@ -26,13 +26,13 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { Offer } from '../src/core/types/offers';
+import { Offer } from '../src/domain/offers';
 import { HoldoutOffer, HoldoutReferenceLabels } from './build-independent-holdout';
 import { determineLocationScope, LocationScope } from '../src/domain/location-scope';
 import { scoreDuplicateCandidate } from '../src/domain/duplicate-detector';
-import { detectUpToSemantics } from '../src/parsing/validators/offer-evidence';
+import { detectUpToSemantics } from '../src/validation/offer-evidence';
 import { parseFinancialTerms } from '../src/parsing/transaction/transaction-parser';
-import { UnifiedOfferOrchestrator } from '../src/parsing/validators/unified-offer-orchestrator';
+import { UnifiedOfferOrchestrator } from '../src/api/services/unified-offer-orchestrator.service';
 
 export interface FieldAccuracyMetric {
   fieldName: string;

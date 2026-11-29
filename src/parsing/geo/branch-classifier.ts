@@ -1,7 +1,7 @@
-import { LocationType, LocationClassification, LocationData } from '@/core/types/geo';
-import { matchChain } from '@/core/constants/chains';
+import { LocationType, LocationClassification, LocationData } from '@/domain/geo';
+import { matchChain } from '@/domain/reference/chains';
 import { buildAddress } from '@/parsing/geo/branch-parser';
-import { SRI_LANKAN_CITIES } from '@/core/constants/cities';
+import { SRI_LANKAN_CITIES } from '@/domain/reference/cities';
 
 // ─── Online merchant patterns ─────────────────────────────────────────────────
 

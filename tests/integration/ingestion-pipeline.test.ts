@@ -1,5 +1,5 @@
 import { parseComBankOffer, ComBankRawOffer } from '@/banks/combank/combank-parser';
-import { OfferValidator } from '@/parsing/validators/offer-validator';
+import { OfferValidator } from '@/validation/offer-validator';
 import { classifyDetailedOfferQuality } from '@/domain/offer-quality-decision';
 import { buildOfferListQuery, sanitizePublicOffer } from '@/api/offer-query-scope';
 

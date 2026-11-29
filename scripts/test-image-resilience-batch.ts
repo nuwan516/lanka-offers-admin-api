@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { ImageResilienceService, ImageMetadata } from '../src/infrastructure/images/image-resilience-service';
+import { ImageResilienceService, ImageMetadata } from '../src/infrastructure/images/image-resilience.service';
 
 async function main() {
   console.log('=== IMAGE RESILIENCE BATCH AUDIT & TEST ===');

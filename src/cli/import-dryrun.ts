@@ -14,8 +14,8 @@ import 'dotenv/config';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
-import type { Offer } from '@/core/types/offers';
-import type { ValidationPipelineReport } from '@/parsing/validators/validation-pipeline';
+import type { Offer } from '@/domain/offers';
+import type { ValidationPipelineReport } from '@/api/services/validation-pipeline.service';
 import type { DryRunManifest } from '@/cli/dry-run-exporter';
 import {
   createScrapeRun,
@@ -26,7 +26,7 @@ import {
 } from '@/infrastructure/db/offer-repository';
 import { closePool, pool } from '@/infrastructure/db/db-client';
 import { decideOfferQuality } from '@/domain/offer-quality-decision';
-import type { OfferLifecycleStatus } from '@/domain/offer-lifecycle';
+import type { OfferLifecycleStatus } from '@/domain/lifecycle';
 import {
   detectAndRecordDuplicates,
   flagOfferAsDuplicate,

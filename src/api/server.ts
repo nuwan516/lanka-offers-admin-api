@@ -12,22 +12,11 @@ import * as fs from 'fs';
 import { correlationMiddleware } from './middleware/correlation';
 import { errorHandler } from './middleware/error-handler';
 import { formatSafePolicySummary } from '@/config/cost-control';
-import { jobManager } from './services/job-manager';
+import { jobManager } from './services/job-manager.service';
 import { initDatabaseSchemas } from '@/infrastructure/db/db-init';
-
-import { healthRoutes } from './routes/health.routes';
-import { offerRoutes } from './routes/offers.routes';
-import { duplicateRoutes } from './routes/duplicates.routes';
-import { syncRoutes } from './routes/sync.routes';
-import { runRoutes } from './routes/runs.routes';
-import { validationRoutes } from './routes/validation.routes';
-import { bankRoutes } from './routes/banks.routes';
-import { bankParserRulesRoutes } from './routes/bank-parser-rules.routes';
-import { goldenCasesRoutes } from './routes/golden-cases.routes';
-import { scraperRoutes } from './routes/scraper.routes';
-import { geoRoutes } from './routes/geo.routes';
-import scheduleRoutes from './routes/schedule.routes';
-import { scraperScheduler } from './services/scraper-scheduler';
+import { registerAdminRoutes } from './register-admin-routes';
+import { scraperScheduler } from './services/scraper-scheduler.service';
+import { notificationScheduler } from './services/notification-scheduler.service';
 import { adminNetworkGuard } from './middleware/admin-network-guard';
 
 const app = express();
@@ -38,9 +27,10 @@ const allowedAdminOrigins = (process.env.ADMIN_CORS_ORIGINS ?? 'http://localhost
   .split(',')
   .map((s) => s.trim());
 
-// Reject untrusted reverse proxy spoofing by default (Batch F2)
+// Reject untrusted reverse proxy spoofing by default
 app.set('trust proxy', process.env.TRUST_PROXY === 'true');
 
+app.use(adminNetworkGuard);
 app.use(
   cors({
     origin: (origin, callback) => {
@@ -55,20 +45,8 @@ app.use(
 );
 app.use(express.json());
 app.use(correlationMiddleware);
-app.use(adminNetworkGuard);
 
-app.use('/api', healthRoutes);
-app.use('/api', offerRoutes);
-app.use('/api', duplicateRoutes);
-app.use('/api', syncRoutes);
-app.use('/api', runRoutes);
-app.use('/api', validationRoutes);
-app.use('/api', bankRoutes);
-app.use('/api', bankParserRulesRoutes);
-app.use('/api', goldenCasesRoutes);
-app.use('/api', scraperRoutes);
-app.use('/api', geoRoutes);
-app.use('/api', scheduleRoutes);
+registerAdminRoutes(app);
 
 const CANDIDATE_DISTS = [
   path.resolve(__dirname, '../../../dashboard/dist'),
@@ -110,6 +88,7 @@ const server = app.listen(PORT, HOST, async () => {
     console.log('[DB] Schemas and PostGIS extensions initialized successfully');
     await jobManager.recoverStaleRunsOnStartup();
     await scraperScheduler.init();
+    notificationScheduler.start();
 
     // ─── Configurable Expiry Reconciliation Policy ──────────────────────────
     // Disabled by default to protect production against unintended mutations.
@@ -164,6 +143,7 @@ server.on('error', (err: NodeJS.ErrnoException) => {
 process.on('SIGINT', async () => {
   console.log('\n[Server] SIGINT received, shutting down gracefully...');
   if (expiryInterval) clearInterval(expiryInterval);
+  notificationScheduler.shutdown();
   scraperScheduler.shutdown();
   await jobManager.shutdown();
   process.exit(0);
@@ -172,6 +152,7 @@ process.on('SIGINT', async () => {
 process.on('SIGTERM', async () => {
   console.log('\n[Server] SIGTERM received, shutting down gracefully...');
   if (expiryInterval) clearInterval(expiryInterval);
+  notificationScheduler.shutdown();
   scraperScheduler.shutdown();
   await jobManager.shutdown();
   process.exit(0);

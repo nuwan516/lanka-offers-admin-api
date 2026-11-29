@@ -2,10 +2,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { computeOfferContentHash, dedupeOffers } from '../src/parsing/normalization/offer-normalizer';
 import { scoreDuplicateCandidate } from '../src/domain/duplicate-detector';
-import { buildReusableLlmValidation } from '../src/parsing/validators/llm-reuse';
+import { buildReusableLlmValidation } from '../src/validation/llm-reuse';
 import { normalizeGeoKey } from '../src/infrastructure/cache/geo-cache';
 import type { StoredLlmFingerprint } from '../src/infrastructure/db/offer-repository';
-import type { Offer } from '../src/core/types/offers';
+import type { Offer } from '../src/domain/offers';
 
 async function main() {
   console.log('========================================================================');

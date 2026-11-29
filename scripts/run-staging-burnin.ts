@@ -2,9 +2,9 @@ import 'dotenv/config';
 import * as fs from 'fs';
 import * as path from 'path';
 import https from 'https';
-import { RealPostgresHarness } from '../src/test/real-postgres-harness';
-import { Offer } from '../src/core/types/offers';
-import { ValidationPipeline } from '../src/parsing/validators/validation-pipeline';
+import { RealPostgresHarness } from '../tests/integration/support/real-postgres-harness';
+import { Offer } from '../src/domain/offers';
+import { ValidationPipeline } from '../src/api/services/validation-pipeline.service';
 import { computeOfferContentHash } from '../src/parsing/normalization/offer-normalizer';
 import {
   createScrapeRun,
@@ -150,7 +150,7 @@ export async function runControlledStagingBurnin(): Promise<StagingBurninResult>
     configurable: true,
   });
 
-  const fixturePath = path.resolve(__dirname, '../tests/geo/fixtures/50-offers-gold-standard.json');
+  const fixturePath = path.resolve(__dirname, '../tests/unit/geo/fixtures/50-offers-gold-standard.json');
   const fixtureData = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
   const allOffers: Array<{ id: string; bank: string; caseType: string; offer: Offer }> = fixtureData.offers;
 

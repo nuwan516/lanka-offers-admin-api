@@ -1,4 +1,4 @@
-import { Validity, RecurrenceType, PeriodType, DateRange, TimeWindow } from '@/core/types/offers';
+import { Validity, RecurrenceType, PeriodType, DateRange, TimeWindow } from '@/domain/offers';
 
 const MONTHS: Record<string, number> = {
     january: 0, february: 1, march: 2, april: 3, may: 4, june: 5,
@@ -96,14 +96,31 @@ export function parseHumanDate(text: string, fallbackYear?: number): string | nu
     if (m) {
         return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
     }
+
+    const monthNames = Object.keys(MONTHS).join('|');
+
+    // Compact Seylan/card copy: "15-Nov", "15-Nov-2026", "01/Dec/2026".
+    // Must run before Month+DD so "30-Nov 25% off" cannot become Nov 25.
+    m = cleaned.match(new RegExp(`\\b(\\d{1,2})[-/](${monthNames})(?:[-/](\\d{4}))?\\b`, 'i'));
+    if (m) {
+        const day = String(parseInt(m[1], 10)).padStart(2, '0');
+        const month = MONTHS[m[2].toLowerCase()];
+        const year = m[3] ? parseInt(m[3], 10) : fallbackYear ?? colomboCalendarYear();
+        if (month === undefined || isNaN(month)) return null;
+        const date = new Date(year, month, parseInt(day, 10));
+        if (date.getMonth() !== month) return null;
+        if (year < 2000 || year > 2100) return null;
+        return `${year}-${String(month + 1).padStart(2, '0')}-${day}`;
+    }
+
     // DD Month YYYY or Month DD YYYY
     // (?!\d) after each day group stops "December 2026" (no day at all) from
     // misparsing as day=20 by greedily eating the first two digits of the
     // year — without it, a bare "Month YYYY" silently "succeeds" with a
     // fabricated day instead of correctly failing to match.
-    const monthNames = Object.keys(MONTHS).join('|');
+    // (?!\s*%) blocks "Nov 25%" (discount rate after a compact date).
     const regex = new RegExp(
-        `(\\d{1,2})(?!\\d)\\s+(${monthNames})\\s*,?\\s*(\\d{4})?|(${monthNames})\\s+(\\d{1,2})(?!\\d)(?:,)?\\s*(\\d{4})?`,
+        `(\\d{1,2})(?!\\d)\\s+(${monthNames})\\s*,?\\s*(\\d{4})?|(${monthNames})\\s+(\\d{1,2})(?!\\d)(?!\\s*%)(?:,)?\\s*(\\d{4})?`,
         'i'
     );
     m = cleaned.match(regex);
@@ -638,7 +655,9 @@ export function parsePeriod(rawText: string, options: ParsePeriodOptions = {}): 
     // Specific date lists: "21st & 22nd March 2026", "06th and 20th July 2026",
     // "2026-07-18 & 2026-07-25". Percentages must NOT trigger this —
     // "35% off on weekdays & 30% off on weekends" is a rate split, not dates.
-    if (/(?:&|\band\b)\s*(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}(?:st|nd|rd|th)?\b(?!\s*%))/.test(working)) {
+    // Day ordinals are REQUIRED (not bare "3 & 6") so HNB installment copy
+    // like "0% + 3 & 6 months" cannot steal the path and invent dates from T&C.
+    if (/(?:&|\band\b)\s*(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}(?:st|nd|rd|th)\b(?!\s*%))/.test(working)) {
         const specificDates = extractSpecificDates(working, fallbackYear);
         if (specificDates.length > 0) {
             return [{
@@ -838,7 +857,7 @@ export function parsePeriod(rawText: string, options: ParsePeriodOptions = {}): 
 
 // Two or more of these in one line means the offer has multiple discrete ranges.
 const MULTI_RANGE_RE =
-    /\b\d{4}-\d{1,2}-\d{1,2}\s*(?:to|till|[-–])\s*\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}(?:st|nd|rd|th)?\s*(?:[A-Za-z]{3,}\s+)?(?:to\s|[-–])\s*\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]{3,}(?:\s+\d{4})?/gi;
+    /\b\d{4}-\d{1,2}-\d{1,2}\s*(?:to|till|[-–])\s*\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}(?:st|nd|rd|th)?(?:\s+|\s*[-/]\s*)[A-Za-z]{3,}(?:\s+\d{4})?\s+(?:to|till|[-–])\s+\d{1,2}(?:st|nd|rd|th)?(?:\s+|\s*[-/]\s*)[A-Za-z]{3,}(?:\s+\d{4})?|\b\d{1,2}(?:st|nd|rd|th)?\s*(?:[A-Za-z]{3,}\s+)?(?:to\s|[-–])\s*\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]{3,}(?:\s+\d{4})?/gi;
 
 const MONTH_NAMES_RE = new RegExp(`\\b(?:${Object.keys(MONTHS).join('|')})\\b`, 'i');
 

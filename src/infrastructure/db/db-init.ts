@@ -1,5 +1,5 @@
 import { pool } from './db-client';
-import { ruleConfigRepository } from '../repositories/rule-config.repository';
+import { ruleConfigRepository } from './rule-config.repository';
 import { seedGoldenCases } from './seed-golden-cases';
 
 const BANK_PARSER_RULE_SEED = [
@@ -52,6 +52,8 @@ export async function initDatabaseSchemas(): Promise<void> {
   // Schema changes at boot are opt-in in every environment, not only production: a dev machine
   // whose .env points at Neon would otherwise migrate that database just by starting the API.
   // Use `npm run migrate` for an explicit migration, or AUTO_MIGRATE=true on a disposable database.
+  // Note: AUTO_MIGRATE=true only runs the CREATE IF NOT EXISTS path below — it does NOT apply
+  // numbered migrations (001–008). Consumer engagement / push tables still require `npm run migrate`.
   const autoMigrate = process.env.AUTO_MIGRATE === 'true';
   const skipStartupMigrations = process.env.SKIP_STARTUP_MIGRATIONS === 'true' || !autoMigrate;
 
@@ -64,6 +66,28 @@ export async function initDatabaseSchemas(): Promise<void> {
       console.warn('[DB] WARNING: Core tables missing. Ensure migrations were run via privileged migration runner.');
     } else {
       console.log('[DB] Core database schema verified ready.');
+    }
+
+    const engagementCheck = await pool.query<{ count: string }>(
+      `SELECT count(*)::int as count FROM information_schema.tables
+       WHERE table_schema = 'public'
+         AND table_name IN ('consumer_banners', 'submit_offer_prompt_config')`
+    );
+    if (parseInt(engagementCheck.rows[0]?.count || '0', 10) < 2) {
+      console.warn(
+        '[DB] WARNING: Consumer engagement tables missing (migration 007). Run `npm run migrate` — AUTO_MIGRATE does not apply numbered migrations.'
+      );
+    }
+
+    const pushCheck = await pool.query<{ count: string }>(
+      `SELECT count(*)::int as count FROM information_schema.tables
+       WHERE table_schema = 'public'
+         AND table_name IN ('push_notifications', 'device_tokens', 'notification_reads')`
+    );
+    if (parseInt(pushCheck.rows[0]?.count || '0', 10) < 3) {
+      console.warn(
+        '[DB] WARNING: Push notification tables missing (migration 008). Run `npm run migrate` — AUTO_MIGRATE does not apply numbered migrations.'
+      );
     }
     return;
   }

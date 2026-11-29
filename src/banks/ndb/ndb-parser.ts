@@ -6,9 +6,9 @@ import {
   Offer,
   OfferDetails,
   TransactionRange,
-} from '@/core/types/offers';
+} from '@/domain/offers';
 import { getAddressRejectPatterns } from '@/banks/bank-rules-loader';
-import { PeriodType } from '@/core/types/offers';
+import { PeriodType } from '@/domain/offers';
 import { parsePeriod } from '@/parsing/period/period-engine';
 import { AddressEngine } from '@/parsing/address/address-engine';
 import { stableHash, stableOfferId } from '@/parsing/normalization/offer-normalizer';
@@ -36,7 +36,11 @@ export interface NDBRawOffer {
   _sourceUrl?: string;
 }
 
-const addressEngine = new AddressEngine({ country: 'Sri Lanka', rejectPatterns: () => getAddressRejectPatterns('ndb') });
+const addressEngine = new AddressEngine({
+  country: 'Sri Lanka',
+  fallbackToMerchant: false,
+  rejectPatterns: () => getAddressRejectPatterns('ndb'),
+});
 
 export function parseNDBOffer(raw: NDBRawOffer): Offer | null {
   const merchantName = stripHtml(raw.merchantName).trim();

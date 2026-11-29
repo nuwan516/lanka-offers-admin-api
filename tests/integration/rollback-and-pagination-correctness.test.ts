@@ -19,7 +19,7 @@
  */
 
 import * as crypto from 'crypto';
-import { RealPostgresHarness } from '../../src/test/real-postgres-harness';
+import { RealPostgresHarness } from './support/real-postgres-harness';
 import { PublicOfferQueryHarness } from './helpers/public-offer-query-harness';
 import { upsertOffer, createScrapeRun, type FencingToken } from '../../src/infrastructure/db/offer-repository';
 import {
@@ -35,7 +35,7 @@ import {
 } from '../../src/infrastructure/db/rollback-operations';
 import { BranchParticipationService } from '../../src/domain/participating-branch';
 import { GeocodingVerifier } from '../../src/geo/geocoding-verifier';
-import { Offer, PeriodType, RecurrenceType } from '../../src/core/types/offers';
+import { Offer, PeriodType, RecurrenceType } from '../../src/domain/offers';
 import { LocationScope } from '../../src/domain/location-scope';
 
 let harness: RealPostgresHarness;
@@ -428,7 +428,8 @@ describe('Phase 23: Final Three Correctness Fixes Before HNB + BOC Pilot', () =>
       expect(nationwideBranches.length).toBe(2);
       expect(nationwideBranches[0].participationStatus).toBe('SOURCE_VERIFIED');
 
-      // Verify Premise Coordinates for Kollupitiya branch under NATIONWIDE promotion scope
+      // NATIONWIDE is a coverage statement — never invent exact map pins for that scope
+      // (even when Google returns an establishment). SELECTED_OUTLETS / EXPLICIT_BRANCH may pin.
       const verifiedPremise = GeocodingVerifier.verifyResult(
         {
           searchAddress: 'Galle Road, Colombo 03',
@@ -442,13 +443,11 @@ describe('Phase 23: Final Three Correctness Fixes Before HNB + BOC Pilot', () =>
         },
         'Galle Road, Colombo 03',
         'EXACT_ADDRESS',
-        LocationScope.NATIONWIDE // NATIONWIDE scope!
+        LocationScope.NATIONWIDE
       );
 
-      // PROVED: Verified branches under NATIONWIDE are NOT suppressed!
-      expect(verifiedPremise.isVerifiedExactPin).toBe(true);
-      expect(verifiedPremise.granularity).toBe('EXACT_PREMISE');
-      expect(verifiedPremise.confidenceScore).toBeGreaterThanOrEqual(0.7);
+      expect(verifiedPremise.isVerifiedExactPin).toBe(false);
+      expect(nationwideBranches.every((b) => b.participationStatus === 'SOURCE_VERIFIED')).toBe(true);
     });
 
     it('keeps uncertain street-level results OUT of exact-premises pins', () => {

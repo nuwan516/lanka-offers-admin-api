@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-30T15:38:08.448Z",
+  "generatedAt": "2026-11-29T14:18:30.943Z",
   "evaluationGate": "PHASE_4_FULL_PUBLICATION_WORKFLOW_SIMULATION",
   "lifecycleStepsVerified": 13,
   "traces": [
@@ -34,7 +34,7 @@
       "step": 5,
       "name": "AUTHORIZED_PUBLICATION",
       "dbStatus": "PUBLISHED",
-      "publishedAt": "2026-10-30T15:38:08.318Z"
+      "publishedAt": "2026-11-29T14:18:30.770Z"
     },
     {
       "step": 6,

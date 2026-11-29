@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { GeoCache, normalizeGeoKey } from '@/infrastructure/cache/geo-cache';
 import { ApiTracker } from '@/infrastructure/geo/api-tracker';
-import { GeoResult, GeoSessionStats } from '@/core/types/geo';
+import { GeoResult, GeoSessionStats } from '@/domain/geo';
 import { costGuard } from '@/infrastructure/cost-control/cost-guard';
 import { getGeoCacheEntry, setGeoCacheEntry, recordApiUsage } from '@/infrastructure/db/offer-repository';
 

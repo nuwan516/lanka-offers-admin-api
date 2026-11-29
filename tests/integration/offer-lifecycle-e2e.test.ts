@@ -15,8 +15,8 @@
  * the exact query shapes the real functions issue) rather than a generic
  * SQL engine.
  */
-import type { Offer } from '@/core/types/offers';
-import { PeriodType, RecurrenceType } from '@/core/types/offers';
+import type { Offer } from '@/domain/offers';
+import { PeriodType, RecurrenceType } from '@/domain/offers';
 
 // ─── Minimal in-memory fake of the `offers` table ────────────────────────────
 

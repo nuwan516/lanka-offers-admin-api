@@ -15,15 +15,15 @@
  * 11. Admin review and controlled publication
  */
 
-import { RealPostgresHarness } from '../../src/test/real-postgres-harness';
+import { RealPostgresHarness } from './support/real-postgres-harness';
 import { parseHNBDetail } from '../../src/banks/hnb/hnb-parser';
 import { parseComBankOffer } from '../../src/banks/combank/combank-parser';
 import { dedupeOffers, computeOfferContentHash } from '../../src/parsing/normalization/offer-normalizer';
-import { ValidationPipeline } from '../../src/parsing/validators/validation-pipeline';
-import { UnifiedOfferOrchestrator } from '../../src/parsing/validators/unified-offer-orchestrator';
-import { OfferCorrectionValidator } from '../../src/parsing/validators/offer-correction-validator';
-import { toFullOfferValidationProposal } from '../../src/llm/schemas/offer-validation.schema';
-import { buildOfferEvidenceSnippets, verifySemanticNumericEvidence } from '../../src/parsing/validators/offer-evidence';
+import { ValidationPipeline } from '../../src/api/services/validation-pipeline.service';
+import { UnifiedOfferOrchestrator } from '../../src/api/services/unified-offer-orchestrator.service';
+import { OfferCorrectionValidator } from '../../src/validation/offer-correction-validator';
+import { toFullOfferValidationProposal } from '../../src/validation/schemas/offer-validation.schema';
+import { buildOfferEvidenceSnippets, verifySemanticNumericEvidence } from '../../src/validation/offer-evidence';
 import { determineLocationScope, LocationScope } from '../../src/domain/location-scope';
 import { scoreDuplicateCandidate } from '../../src/domain/duplicate-detector';
 import {

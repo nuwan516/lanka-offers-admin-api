@@ -1,6 +1,6 @@
 import { stripHtmlKeepLines } from '@/parsing/text/html';
 
-// ─── Configuration ────────────────────────────────────────────────────────────
+// Configuration
 
 export interface AddressEngineConfig {
     /**
@@ -40,7 +40,7 @@ export interface AddressEngineConfig {
     rejectPatterns?: () => RegExp[];
 }
 
-// ─── Built-in labeled marker patterns ─────────────────────────────────────────
+// Built-in labeled marker patterns
 // Priority 1: explicit labeled sections.
 // Each pattern must have exactly one capture group.
 //
@@ -61,7 +61,7 @@ const BUILT_IN_MARKERS: RegExp[] = [
     /\bVenue\s*:\s*([^;\n]{3,200})/i,
 ];
 
-// ─── Prose-embedded address patterns ──────────────────────────────────────────
+// Prose-embedded address patterns
 // Priority 2: addresses introduced by prepositions / phrases but without an explicit
 // colon-label. These are matched anywhere in the text as full-match patterns that
 // return the address portion directly (capture group 1).
@@ -78,11 +78,12 @@ const PROSE_PATTERNS: RegExp[] = [
     // "our showroom at <address>"
     /\bour\s+(?:showroom|branch|store|outlet|hotel|restaurant)\s+at\s+([^;\n]{5,120})/i,
     // venue after "@": "@ Nuga Gama Restaurant, Cinnamon Grand Colombo" (BOC dining)
-    // must not be preceded by a word char (that would be an email address)
-    /(?:^|\s)@\s*([A-Za-z][^;\n|@]{3,100})/,
+    // must not be preceded by a word char (that would be an email address).
+    // Negative lookahead blocks CSS "@media ..." which otherwise becomes a fake place.
+    /(?:^|\s)@(?!media\b)\s*([A-Za-z][^;\n|@]{3,100})/,
 ];
 
-// ─── Structural segment patterns ──────────────────────────────────────────────
+// Structural segment patterns
 // Priority 3: scan every text segment (split by newline/semicolon) and classify
 // it as address-like based on its shape alone.
 
@@ -102,12 +103,17 @@ const STRUCTURAL_PATTERNS: RegExp[] = [
     /^Colombo\s+\d{1,2}\.?$/i,                                      // "Colombo 03" (district-only line)
 ];
 
-// ─── Noise / rejection patterns ───────────────────────────────────────────────
+// Noise / rejection patterns
 
 const NOISE_PATTERNS: RegExp[] = [
     /^all\s+(?:outlets?|branches?|locations?|stores?|island\s*wide)\b/i, // generic, not geocodable
     /^(?:https?:\/\/)?[\w-]+(?:\.[\w-]+)+\/?$/i, // bare domain/URL in an address field (NDB online stores)
     /^[+\d][\d\s/+-]{5,}$/, // phone number in an address field (Seylan data errors)
+    /^(?:special\s+|general\s+)?terms\s*(?:and|&)?\s*conditions?\s*:/i, // HNB labeled T&C blocks
+    /^conditions?\s*:/i,
+    /^eligibility\s*:/i,
+    /^contact\s*(?:no|number|details?)?\s*:/i,
+    /\bholders?\s+of\b.*\b(?:mastercard|visa|amex|credit\s+cards?)\b/i, // card-eligibility prose
     /\bvalid\s+(?:on|until|till|through|from)\b/i,
     /click\s+here/i,
     /visit\s+website/i,
@@ -158,9 +164,12 @@ const NOISE_PATTERNS: RegExp[] = [
     /\b(?:debit|credit)\s+(?:and\s+(?:debit|credit)\s+)?cards?\b/i,
     /^(?:business|personal|corporate|retail|online|islandwide|general)\.?$/i, // generic labels
     /@/,                                                          // broken email fragment left after contact stripping
+    /\b(?:max|min)-width\s*:/i,                                   // leftover CSS if style tags were not stripped
+    /^media\s+(?:only\s+)?screen\b/i,
+    /-\s*Address\s+\d+\s*$/i,
 ];
 
-// ─── Phone / URL / email cleaners ────────────────────────────────────────────
+// Phone / URL / email cleaners
 
 function stripContactInfo(text: string): string {
     return text
@@ -239,12 +248,15 @@ function isOfferHeadline(text: string): boolean {
  * Drop card-brand and title/merchant prefixes so they are never the location token.
  * A remaining street, town, or venue is kept.
  */
-function stripNonLocationPrefix(text: string, blocked: string[]): string {
+function stripNonLocationPrefix(text: string, _blocked: string[]): string {
     const parts = text.split(/\s*,\s*/).map((p) => p.trim()).filter(Boolean);
+    // Only strip card-brand heads ("Visa, No 5, Galle Road" → street).
+    // Do NOT strip merchant/title heads when a city/street remains — e.g.
+    // "@ Mama Roma Cafe & Restaurant, Colombo" must keep the venue+city.
+    // Pure merchant-only strings are rejected later via sameLabel().
     while (parts.length > 0) {
         const head = parts[0];
-        const blockedHead = blocked.some((b) => sameLabel(head, b));
-        if (isCardLocationToken(head) || blockedHead) {
+        if (isCardLocationToken(head)) {
             parts.shift();
             continue;
         }
@@ -253,7 +265,7 @@ function stripNonLocationPrefix(text: string, blocked: string[]): string {
     return parts.join(', ');
 }
 
-// ─── AddressEngine ────────────────────────────────────────────────────────────
+// AddressEngine
 
 export class AddressEngine {
     private readonly country: string;
@@ -272,7 +284,7 @@ export class AddressEngine {
         this.rejectPatterns = config.rejectPatterns ?? (() => []);
     }
 
-    // ── Public API ────────────────────────────────────────────────────────────
+    // Public API
 
     /**
      * Extract address strings from raw offer text.
@@ -366,7 +378,7 @@ export class AddressEngine {
         return this.appendCountry(cleaned);
     }
 
-    // ── Private helpers ───────────────────────────────────────────────────────
+    // Private helpers
 
     /** Step 1: match explicit colon-labeled sections */
     private extractFromMarkers(text: string, merchantName: string): string[] {
@@ -394,11 +406,29 @@ export class AddressEngine {
                 const continuation: string[] = [];
                 const followingLines = text.slice(gMarker.lastIndex).split('\n').slice(1);
                 for (const line of followingLines) {
-                    if (/^\s*(?:No\.?\s*\d|.{3,80}?-\s*(?:Contact|Tel|Phone|Hotline))/i.test(line)) {
-                        continuation.push(line.trim());
-                    } else {
-                        break;
+                    const trimmedLine = line.trim();
+                    if (!trimmedLine) continue;
+                    // One street address per line (BOC): "No 106A, Templers Road… - Contact…"
+                    if (/^(?:No\.?\s*\d|.{3,80}?-\s*(?:Contact|Tel|Phone|Hotline))/i.test(trimmedLine)) {
+                        continuation.push(trimmedLine);
+                        continue;
                     }
+                    // HNB-style area / mall lists under "Locations:" — short place-name
+                    // lines until the next labeled section (Contact / Terms / …).
+                    if (
+                        trimmedLine.length >= 2 &&
+                        trimmedLine.length <= 60 &&
+                        !/^(?:Special|General|Terms|Eligibility|Offer|Period|Contact|Merchant|Valid|Max\.?|Maximum)\b/i.test(
+                            trimmedLine
+                        ) &&
+                        !/[%:*]/.test(trimmedLine) &&
+                        !/\d{2,}\s*%/.test(trimmedLine) &&
+                        /^[A-Za-z0-9][A-Za-z0-9 .'&/()-]*$/.test(trimmedLine)
+                    ) {
+                        continuation.push(trimmedLine);
+                        continue;
+                    }
+                    break;
                 }
 
                 for (const part of this.splitMulti(content)) {

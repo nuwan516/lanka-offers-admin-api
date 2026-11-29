@@ -18,12 +18,12 @@
 import 'dotenv/config';
 import * as fs from 'fs';
 import * as path from 'path';
-import { runLlmToolCallingSession } from '../src/llm/llm-tool-session';
-import { OfferToolExecutor } from '../src/llm/tools/offer-tool-executor';
-import { buildOfferEvidenceSnippets } from '../src/parsing/validators/offer-evidence';
-import { OfferCorrectionValidator } from '../src/parsing/validators/offer-correction-validator';
-import { FullOfferValidationProposalSchema } from '../src/llm/schemas/offer-validation.schema';
-import { Offer } from '../src/core/types/offers';
+import { runLlmToolCallingSession } from '../src/infrastructure/llm/llm-tool-session';
+import { OfferToolExecutor } from '../src/infrastructure/llm/tools/offer-tool-executor';
+import { buildOfferEvidenceSnippets } from '../src/validation/offer-evidence';
+import { OfferCorrectionValidator } from '../src/validation/offer-correction-validator';
+import { FullOfferValidationProposalSchema } from '../src/validation/schemas/offer-validation.schema';
+import { Offer } from '../src/domain/offers';
 import { HoldoutOffer } from './build-independent-holdout';
 
 export interface HoldoutLiveModelSessionResult {

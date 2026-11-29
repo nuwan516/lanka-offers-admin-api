@@ -1,5 +1,5 @@
 {
-  "evaluatedAt": "2026-10-30T15:38:12.150Z",
+  "evaluatedAt": "2026-11-29T14:18:03.591Z",
   "evaluationGate": "PHASE_9_10_OPERATIONAL_PERFORMANCE",
   "observedLatenciesMs": {
     "liveBankFetch": {

@@ -6,9 +6,9 @@ import {
   Offer,
   OfferDetails,
   TransactionRange,
-} from '@/core/types/offers';
+} from '@/domain/offers';
 import { getAddressRejectPatterns } from '@/banks/bank-rules-loader';
-import { PeriodType } from '@/core/types/offers';
+import { PeriodType } from '@/domain/offers';
 import { parsePeriod } from '@/parsing/period/period-engine';
 import { AddressEngine } from '@/parsing/address/address-engine';
 import { stableHash, stableOfferId } from '@/parsing/normalization/offer-normalizer';
@@ -112,9 +112,9 @@ export function parseNSBOffer(raw: NSBRawOffer): Offer | null {
     restrictions: [],
   };
 
-  // "Promo period – 10th to 31st December 2025" is a labeled field when
-  // present; otherwise mine the same free-text prose as everything else.
-  const periodText = detail?.promoPeriod || description;
+  // Prefer a short validity phrase — feeding the whole T&C blob into
+  // parsePeriod often loses "valid only on <date>" amid hours/noise.
+  const periodText = extractNsbPeriodText(detail?.promoPeriod, description);
 
   const sourceId = sourceIdFromUrl(listing.detailUrl) ?? stableHash(['nsb', title, description]);
 
@@ -155,6 +155,34 @@ function ensureAbsolute(url: string): string {
 function sourceIdFromUrl(url: string | null): string | null {
   if (!url) return null;
   return url.replace(/[?#].*$/, '').replace(/\/$/, '').split('/').filter(Boolean).at(-1) ?? null;
+}
+
+/**
+ * Pull a compact validity phrase out of NSB detail prose so the period
+ * engine is not drowned by hours tables / T&C paragraphs.
+ */
+export function extractNsbPeriodText(
+  promoPeriod: string | null | undefined,
+  description: string,
+): string {
+  if (promoPeriod && promoPeriod.trim()) return promoPeriod.trim();
+
+  const labeled = description.match(
+    /(?:promo|offer)\s*period[^\-–:]*[-–:]\s*([^.(|]{3,90})/i,
+  );
+  if (labeled?.[1]?.trim()) return labeled[1].trim();
+
+  const onlyOn = description.match(
+    /\b(?:promotion\s+)?valid\s+only\s+on\s+(\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+\s+\d{4})/i,
+  );
+  if (onlyOn?.[1]) return `valid only on ${onlyOn[1]}`;
+
+  const until = description.match(
+    /\b(?:offers?\s+)?valid\s+(?:until|till|from)\s+[^.]{5,80}/i,
+  );
+  if (until) return until[0].trim();
+
+  return description;
 }
 
 /**

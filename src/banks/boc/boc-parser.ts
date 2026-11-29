@@ -1,6 +1,6 @@
-import { Offer, Merchant, OfferDetails, CardEligibility, TransactionRange, InstallmentPlan, ImageInfo } from '@/core/types/offers';
+import { Offer, Merchant, OfferDetails, CardEligibility, TransactionRange, InstallmentPlan, ImageInfo } from '@/domain/offers';
 import { getAddressRejectPatterns } from '@/banks/bank-rules-loader';
-import { PeriodType } from '@/core/types/offers';
+import { PeriodType } from '@/domain/offers';
 import { parsePeriod, parseHumanDate } from '@/parsing/period/period-engine';
 import { AddressEngine } from '@/parsing/address/address-engine';
 import { stripHtml } from '@/parsing/text/html';
@@ -30,7 +30,11 @@ export interface BOCRawOffer {
 
 // ─── Address engine ───────────────────────────────────────────────────────────
 
-const addressEngine = new AddressEngine({ country: 'Sri Lanka', rejectPatterns: () => getAddressRejectPatterns('boc') });
+const addressEngine = new AddressEngine({
+  country: 'Sri Lanka',
+  fallbackToMerchant: false,
+  rejectPatterns: () => getAddressRejectPatterns('boc'),
+});
 
 // ─── Parser ───────────────────────────────────────────────────────────────────
 

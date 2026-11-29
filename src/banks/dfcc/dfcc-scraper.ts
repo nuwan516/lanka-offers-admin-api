@@ -1,5 +1,5 @@
 import { BaseScraper, ScraperConfig } from '@/banks/base-scraper';
-import { Offer } from '@/core/types/offers';
+import { Offer } from '@/domain/offers';
 import { BankCategory, DFCC_CATEGORIES } from '@/config/banks';
 import { BrowserClient } from '@/infrastructure/browser/browser-client';
 import { DFCCFetcher } from './dfcc-fetcher';

@@ -1,5 +1,5 @@
 {
-  "evaluatedAt": "2026-10-30T15:38:11.858Z",
+  "evaluatedAt": "2026-11-29T14:18:03.378Z",
   "evaluationGate": "PHASE_5_POSTGRESQL_STAGING_VERIFICATION",
   "databaseArchitecture": "Lakebase PostgreSQL (Neon) Architecture Compatible",
   "securityControls": [

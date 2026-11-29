@@ -12,7 +12,7 @@
  * Never infer maximum transaction amount from a maximum discount amount.
  */
 
-import { TransactionRange } from '@/core/types/offers';
+import { TransactionRange } from '@/domain/offers';
 
 export type DiscountQualifier = 'UP_TO' | 'FLAT' | 'TIERED' | 'STARTING_AT' | 'ADDITIONAL' | 'FIXED_AMOUNT';
 

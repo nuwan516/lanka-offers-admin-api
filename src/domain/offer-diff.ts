@@ -1,5 +1,5 @@
 /**
- * Reusable three-way diff helper (Part 10/11):
+ * Reusable three-way diff helper:
  *
  *   OLD PUBLISHED  vs  NEW SCRAPED CANDIDATE  vs  FINAL EFFECTIVE
  *
@@ -8,7 +8,7 @@
  * authoritative merge helper) and just reports, per field, what changed
  * and why.
  */
-import type { Offer } from '@/core/types/offers';
+import type { Offer } from '@/domain/offers';
 import { EDITABLE_FIELD_PATHS, type ManualOverride } from '@/domain/effective-offer';
 
 export interface FieldDiffEntry {

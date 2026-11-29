@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { scrapeRunRepository } from '@/infrastructure/repositories/scrape-run.repository';
+import { scrapeRunRepository } from '@/infrastructure/db/scrape-run.repository';
 
 const router = Router();
 

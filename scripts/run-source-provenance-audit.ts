@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { Offer } from '../src/core/types/offers';
+import { Offer } from '../src/domain/offers';
 import { computeOfferContentHash } from '../src/parsing/normalization/offer-normalizer';
 
 export type ProvenanceCategory =
@@ -44,7 +44,7 @@ export interface ProvenanceAuditReport {
 }
 
 export function runSourceProvenanceAudit(): ProvenanceAuditReport {
-  const fixturePath = path.resolve(__dirname, '../tests/geo/fixtures/50-offers-gold-standard.json');
+  const fixturePath = path.resolve(__dirname, '../tests/unit/geo/fixtures/50-offers-gold-standard.json');
   const rawData = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
   const offersList: Array<{ id: string; bank: string; caseType: string; offer: Offer }> = rawData.offers;
 

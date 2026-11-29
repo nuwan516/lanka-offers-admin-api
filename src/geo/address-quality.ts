@@ -1,38 +1,19 @@
-/**
- * Lanka Offers — Address Quality Classification & Assessment
- *
- * Provides deterministic classification of address candidates and location strings:
- * - EXACT_ADDRESS: Street-level detail (number, road, postal zone)
- * - BRANCH_OR_VENUE_NAME: Named business/hotel/outlet without street address
- * - AREA_ONLY: Bare city, town, or district reference (NO exact pin permitted)
- * - ONLINE_ONLY: Digital, e-commerce, delivery app, website promo
- * - INVALID: Boilerplate terms, card tiers, emails, phone-only, or garbage
- * - AMBIGUOUS: Conflicting or fragmented address tokens requiring validation
- */
+import { SRI_LANKAN_CITIES } from '@/domain/reference/cities';
+import { SRI_LANKA_DISTRICTS } from '@/domain/reference/sri-lanka-geo-catalog';
+import type { AddressQuality, ConfidenceLevel } from '@/domain/enums';
 
-import { SRI_LANKAN_CITIES } from '@/core/constants/cities';
-import { SRI_LANKA_DISTRICTS } from '@/core/constants/sri-lanka-geo-catalog';
-
-export type AddressQuality =
-  | 'EXACT_ADDRESS'
-  | 'BRANCH_OR_VENUE_NAME'
-  | 'AREA_ONLY'
-  | 'ONLINE_ONLY'
-  | 'INVALID'
-  | 'AMBIGUOUS';
+export type { AddressQuality };
 
 export interface AddressQualityAssessment {
   quality: AddressQuality;
-  score: number; // 0.0 to 1.0
-  confidence: 'HIGH' | 'MEDIUM' | 'LOW';
+  score: number;
+  confidence: ConfidenceLevel;
   needsLlmValidation: boolean;
   reasons: string[];
   invalidPatternsMatched: string[];
   cleanAddresses: string[];
   isGeocodableToExactPin: boolean;
 }
-
-// ─── Regex Rules ───────────────────────────────────────────────────────────────
 
 const INVALID_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
   { pattern: /\b(?:both\s+)?(?:debit|credit)\s+cards?\b/i, reason: 'Card product description' },

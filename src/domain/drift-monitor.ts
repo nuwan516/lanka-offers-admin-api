@@ -17,8 +17,15 @@
  * Produces actionable diagnostics for operational triage without silently mutating extracted data.
  */
 
-import { Offer } from '@/core/types/offers';
-import { UnifiedOfferValidationReport } from '@/parsing/validators/unified-offer-orchestrator';
+import { Offer } from '@/domain/offers';
+import type { OfferQualityGateStatus } from '@/domain/enums';
+
+interface DriftValidationSummary {
+  qualityGate: { status: OfferQualityGateStatus };
+  duplicateAnalysis?: { isDuplicate: boolean };
+  acceptedCorrections?: readonly unknown[];
+  rejectedCorrections?: readonly unknown[];
+}
 
 export type DriftSeverity = 'INFO' | 'WARNING' | 'CRITICAL';
 
@@ -44,7 +51,7 @@ export interface DriftBaseline {
 export interface DriftEvaluationInput {
   bank: string;
   offers: Offer[];
-  validationReports?: UnifiedOfferValidationReport[];
+  validationReports?: DriftValidationSummary[];
   baseline?: DriftBaseline;
   rawOffersCount?: number;
 }

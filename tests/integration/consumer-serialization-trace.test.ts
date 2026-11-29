@@ -10,9 +10,9 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { RealPostgresHarness } from '../../src/test/real-postgres-harness';
-import { Offer, PeriodType, RecurrenceType } from '../../src/core/types/offers';
-import { OfferValidator } from '../../src/parsing/validators/offer-validator';
+import { RealPostgresHarness } from './support/real-postgres-harness';
+import { Offer, PeriodType, RecurrenceType } from '../../src/domain/offers';
+import { OfferValidator } from '../../src/validation/offer-validator';
 import { computeOfferContentHash } from '../../src/parsing/normalization/offer-normalizer';
 import { BranchParticipationService } from '../../src/domain/participating-branch';
 import { GeocodingVerifier } from '../../src/geo/geocoding-verifier';
@@ -27,6 +27,7 @@ import {
   saveManualCorrection,
   transitionOffer,
 } from '../../src/infrastructure/db/offer-workflow-repository';
+import { resetPostgisAvailabilityCache } from '../../src/infrastructure/db/offer-branches';
 
 let harness: RealPostgresHarness;
 let poolAdapter: ReturnType<RealPostgresHarness['getPoolAdapter']>;
@@ -65,9 +66,11 @@ describe('Phase 2 & 7 — End-to-End Data Serialization & Consumer Compatibility
     harness = new RealPostgresHarness();
     poolAdapter = harness.getPoolAdapter();
     await harness.initSchema();
+    resetPostgisAvailabilityCache();
   });
 
   beforeEach(async () => {
+    resetPostgisAvailabilityCache();
     await harness.cleanAllTables();
     await poolAdapter.query(
       `INSERT INTO scraper_leases (bank, job_id, instance_id, lease_generation, acquired_at, heartbeat_at, expires_at)

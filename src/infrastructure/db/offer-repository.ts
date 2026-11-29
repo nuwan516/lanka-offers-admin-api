@@ -4,9 +4,9 @@
  */
 
 import { pool, withTransaction } from './db-client';
-import type { Offer, GeoLocation } from '@/core/types/offers';
-import type { ValidatorReport } from '@/core/types/validation';
-import type { OfferLifecycleStatus, OfferChangeStatus } from '@/domain/offer-lifecycle';
+import type { Offer, GeoLocation } from '@/domain/offers';
+import type { ValidatorReport } from '@/domain/validation';
+import type { OfferLifecycleStatus, OfferChangeStatus } from '@/domain/lifecycle';
 import { classifyScraperFailure } from '@/domain/failure-classifier';
 import { resolveCanonicalMerchant } from '@/domain/merchant-canonicalizer';
 import { determineLocationScope } from '@/domain/location-scope';
@@ -190,7 +190,7 @@ export interface UpsertResult {
   isUnchanged: boolean;
   status: UpsertStatus;
   /** True when the changed candidate was staged into `pending_candidate`
-   *  instead of overwriting a live PUBLISHED row (Step 10). */
+   *  instead of overwriting a live PUBLISHED row. */
   staged: boolean;
 }
 
@@ -250,7 +250,7 @@ function offerColumnValues(offer: Offer, rawOfferSource?: Offer) {
 
 /**
  * Insert or conditionally update an offer, respecting the staging/review
- * lifecycle (Step 10/11):
+ * lifecycle:
  *
  *  - Same `unique_id` + same `content_hash` → NO WRITE at all (zero-cost
  *    control invariant — not even `updated_at` bumps).
@@ -291,7 +291,6 @@ export async function upsertOffer(
     const cols = offerColumnValues(offer, rawOffer);
 
     if (!existing) {
-      // 31 columns ↔ 31 binds (canonical_merchant … image_url were previously unbound).
       const insertRes = await client.query<{ id: string }>(
         `INSERT INTO offers (
            unique_id, bank, source_url, title, category, card_type,
@@ -300,10 +299,11 @@ export async function upsertOffer(
            raw_offer, content_hash, scrape_run_id, db_status, change_status,
            canonical_merchant, location_scope, description, terms,
            min_spend, max_discount, max_bill_value, installment_plans,
-           recurrence, booking_required, booking_phone, pdf_terms_url, image_url
+           recurrence, booking_required, booking_phone, pdf_terms_url, image_url,
+           pending_candidate, pending_lifecycle_status
          ) VALUES (
            $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,
-           $19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31
+           $19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33
          )
          RETURNING id`,
         [
@@ -314,6 +314,7 @@ export async function upsertOffer(
           cols.canonicalMerchant, cols.locationScope, cols.description, cols.terms,
           cols.minSpend, cols.maxDiscount, cols.maxBillValue, cols.installmentPlans,
           cols.recurrence, cols.bookingRequired, cols.bookingPhone, cols.pdfTermsUrl, cols.imageUrl,
+          rawOffer ? cols.candidateJson : null, rawOffer ? decision.lifecycleStatus : null,
         ]
       );
       const newId = insertRes.rows[0].id;
@@ -369,16 +370,16 @@ export async function upsertOffer(
       `UPDATE offers SET
          title = $2, category = $3, card_type = $4, merchant_name = $5, merchant_location = $6,
          discount_percentage = $7, valid_from = $8, valid_to = $9, card_eligibility = $10,
-         geo_locations = $11, raw_offer = $12, content_hash = $13, scrape_run_id = $14,
+         geo_locations = $11, pending_candidate = $12, content_hash = $13, scrape_run_id = $14,
          db_status = $15, change_status = $16,
          canonical_merchant = $17, location_scope = $18, description = $19, terms = $20,
          min_spend = $21, max_discount = $22, max_bill_value = $23, installment_plans = $24,
          recurrence = $25, booking_required = $26, booking_phone = $27, pdf_terms_url = $28, image_url = $29,
-         pending_candidate = NULL, pending_lifecycle_status = NULL, pending_change_status = NULL, updated_at = NOW()
+         pending_lifecycle_status = $15, pending_change_status = 'CHANGED', updated_at = NOW()
        WHERE id = $1`,
       [
         existing.id, offer.title, offer.category, offer.cardType, offer.merchant?.name, offer.merchant?.location,
-        cols.discount, cols.validFrom, cols.validTo, cols.cardEligibility, cols.geoLocations, cols.rawOffer,
+        cols.discount, cols.validFrom, cols.validTo, cols.cardEligibility, cols.geoLocations, cols.candidateJson,
         offer.contentHash, runId, decision.lifecycleStatus, CHANGED_CHANGE_STATUS,
         cols.canonicalMerchant, cols.locationScope, cols.description, cols.terms,
         cols.minSpend, cols.maxDiscount, cols.maxBillValue, cols.installmentPlans,
@@ -722,9 +723,12 @@ export async function listOffersWithCount(args: {
   limit: number;
   offset: number;
 }): Promise<{ items: Record<string, unknown>[]; total: number }> {
-  const lim = Math.min(args.limit, 500);
-  const off = args.offset;
+  const lim = Math.min(Math.max(0, Number(args.limit) || 50), 500);
+  const off = Math.max(0, Number(args.offset) || 0);
   let i = args.nextParamIndex;
+  // Neon/pg can fail with "could not determine data type of parameter $N" for
+  // bare LIMIT/OFFSET placeholders — cast explicitly.
+  const limitSql = `LIMIT $${i++}::int OFFSET $${i}::int`;
 
   const adminSelect = `SELECT id, unique_id, bank, title, category, card_type, merchant_name,
               merchant_location, canonical_merchant, location_scope, discount_percentage, valid_from, valid_to, llm_score, llm_valid,
@@ -733,7 +737,7 @@ export async function listOffersWithCount(args: {
               created_at, updated_at, scrape_run_id, content_hash, geo_locations, geo_status
            FROM offers ${args.whereSql}
            ORDER BY updated_at DESC, id ASC
-           LIMIT $${i++} OFFSET $${i}`;
+           ${limitSql}`;
 
   const publicSelect = `SELECT id, unique_id, bank, source_url, title, category, card_type,
               merchant_name, merchant_location, canonical_merchant, location_scope,
@@ -742,11 +746,11 @@ export async function listOffersWithCount(args: {
               created_at, updated_at
            FROM offers ${args.whereSql}
            ORDER BY updated_at DESC, id ASC
-           LIMIT $${i++} OFFSET $${i}`;
+           ${limitSql}`;
 
   const [rows, countRes] = await Promise.all([
     pool.query(args.isAdmin ? adminSelect : publicSelect, [...args.params, lim, off]),
-    pool.query(`SELECT COUNT(*) FROM offers ${args.whereSql}`, args.params),
+    pool.query(`SELECT COUNT(*)::int AS count FROM offers ${args.whereSql}`, args.params),
   ]);
 
   return {

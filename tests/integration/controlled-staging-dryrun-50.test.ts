@@ -1,8 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { RealPostgresHarness } from '../../src/test/real-postgres-harness';
-import { Offer } from '../../src/core/types/offers';
-import { ValidationPipeline } from '../../src/parsing/validators/validation-pipeline';
+import { RealPostgresHarness } from './support/real-postgres-harness';
+import { Offer } from '../../src/domain/offers';
+import { ValidationPipeline } from '../../src/api/services/validation-pipeline.service';
 import {
   createScrapeRun,
   upsertOffer,
@@ -73,7 +73,7 @@ interface StagingTraceRecord {
 }
 
 describe('Controlled Staging Dry Run — 50 Authentic Scraped Offers (Section 4 & 5)', () => {
-  const fixturePath = path.resolve(__dirname, '../geo/fixtures/50-offers-gold-standard.json');
+  const fixturePath = path.resolve(__dirname, '../unit/geo/fixtures/50-offers-gold-standard.json');
   const fixtureData = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
   const authenticOffers: Array<{ id: string; bank: string; offer: Offer; caseType: string }> = fixtureData.offers;
 

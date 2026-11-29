@@ -1,17 +1,17 @@
 /**
- * Duplicate detection persistence (Part 6/7/8/12/13).
+ * Duplicate detection persistence.
  *
  * Detection itself is deterministic and cheap (see `duplicate-detector.ts`)
  * — this file only does narrow same-bank candidate lookups and pair
  * storage/review, never LLM/geo calls.
  */
 import { pool, withTransaction } from './db-client';
-import type { Offer } from '@/core/types/offers';
+import type { Offer } from '@/domain/offers';
 import { scoreDuplicateCandidate } from '@/domain/duplicate-detector';
 import { getDuplicatePolicyConfig } from '@/config/duplicate-policy';
 import type { DuplicateClassification, DuplicateReviewStatus } from '@/domain/duplicate-types';
 import { decideOfferQuality } from '@/domain/offer-quality-decision';
-import type { OfferLifecycleStatus } from '@/domain/offer-lifecycle';
+import type { OfferLifecycleStatus } from '@/domain/lifecycle';
 import { logHistory, WorkflowError } from './offer-workflow-repository';
 import { type UpsertStatus, type FencingToken, assertActiveLease } from './offer-repository';
 
@@ -85,7 +85,7 @@ async function upsertDuplicateCandidatePair(
 
 /**
  * Duplicate detection is only useful for offers whose content actually
- * changed this scrape (Part 7/11) — an UNCHANGED offer can't have newly
+ * changed this scrape — an UNCHANGED offer can't have newly
  * become a duplicate of anything, so re-scoring it would be pure waste.
  */
 export function shouldRunDuplicateDetection(status: UpsertStatus): boolean {
@@ -200,7 +200,7 @@ export async function flagOfferAsDuplicate(offerId: string, staged: boolean, act
   });
 }
 
-// ─── Listing / reads (Part 13) ────────────────────────────────────────────────
+// ─── Listing / reads ────────────────────────────────────────────────
 
 export interface DuplicateListFilters {
   bank?: string;
@@ -287,7 +287,7 @@ export async function getDuplicateStats(): Promise<DuplicateStats> {
   return { pending: Number(r.pending), confirmed: Number(r.confirmed), notDuplicate: Number(r.not_duplicate), ignored: Number(r.ignored) };
 }
 
-// ─── Review action (Part 8/9/12) ──────────────────────────────────────────────
+// ─── Review action ──────────────────────────────────────────────
 
 interface OfferLite {
   id: string;

@@ -1,5 +1,5 @@
-import { Offer, Merchant, OfferDetails, CardEligibility, TransactionRange, InstallmentPlan, ImageInfo } from '@/core/types/offers';
-import { PeriodType } from '@/core/types/offers';
+import { Offer, Merchant, OfferDetails, CardEligibility, TransactionRange, InstallmentPlan, ImageInfo } from '@/domain/offers';
+import { PeriodType } from '@/domain/offers';
 import { parsePeriod } from '@/parsing/period/period-engine';
 import { AddressEngine } from '@/parsing/address/address-engine';
 import { stripHtml } from '@/parsing/text/html';

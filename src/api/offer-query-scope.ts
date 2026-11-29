@@ -1,14 +1,7 @@
 /**
- * Pure SQL-fragment builder for `GET /api/offers`, extracted out of
- * server.ts so the public/admin visibility rule (Step 3/19) is unit
- * testable without booting Express.
- *
- * Non-admin callers (the public Flutter app, or anyone omitting
- * `scope=admin`) ALWAYS get `db_status = 'PUBLISHED'` — the incoming
- * `status` filter is ignored for them so staging/review data can never leak.
- *
- * Admin triage `view` presets map to server-side filters so the dashboard
- * does not rely on a 300-row client-side slice.
+ * Offer list/detail SQL filters for GET /api/offers.
+ * Non-admin callers always get db_status = 'PUBLISHED' and unexpired
+ * (Asia/Colombo); admin view presets map to server-side triage filters.
  */
 export type AdminOfferView =
   | 'all'
@@ -46,20 +39,12 @@ export interface OfferListQuery {
   isAdmin: boolean;
 }
 
-/**
- * Fields safe to return from the single-offer detail endpoint to a
- * non-admin caller. `getOfferById()` selects `o.*` (plus `llm_reasoning`/
- * `llm_issues`) for admin convenience — that unfiltered row must never
- * reach a public caller as-is, since it includes `pending_candidate`
- * (an unreviewed future version), `manual_override` (internal admin
- * metadata), and LLM reasoning text. `raw_offer` IS kept — the Flutter
- * detail view reads merchant/offer details out of it.
- */
+/** Public detail whitelist: excludes pending_candidate, manual_override, LLM internals. */
 const PUBLIC_OFFER_FIELDS = [
   'id', 'unique_id', 'bank', 'source_url', 'title', 'category', 'card_type',
   'merchant_name', 'merchant_location', 'canonical_merchant', 'location_scope',
   'discount_percentage', 'valid_from', 'valid_to', 'card_eligibility',
-  'geo_locations', 'geo_status', 'raw_offer', 'rule_passed', 'db_status',
+  'geo_locations', 'geo_status', 'rule_passed', 'db_status',
   'created_at', 'updated_at',
 ] as const;
 

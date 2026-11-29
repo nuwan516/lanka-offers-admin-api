@@ -1,5 +1,5 @@
 import { BaseScraper, ScraperConfig } from '@/banks/base-scraper';
-import { Offer } from '@/core/types/offers';
+import { Offer } from '@/domain/offers';
 import { BankCategory, HNB_CATEGORIES } from '@/config/banks';
 import { HNBListItem, HNBDetailResponse, parseHNBDetail } from './hnb-parser';
 

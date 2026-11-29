@@ -1,0 +1,37 @@
+﻿[
+    {
+        "name":  "health",
+        "status":  200,
+        "ok":  true,
+        "hasRawOffer":  false,
+        "preview":  "{\"status\":\"degraded\",\"timestamp\":\"2026-11-27T05:49:59.855Z\",\"components\":{\"process\":{\"status\":\"up\",\"uptimeSeconds\":31,\"pid\":13736,\"memoryUsageMb\":281},\"database\":{\"status\":\"connect"
+    },
+    {
+        "name":  "offers",
+        "status":  200,
+        "ok":  true,
+        "hasRawOffer":  false,
+        "preview":  "{\"items\":[{\"id\":\"14c301f1-de0f-4856-8214-4a7da051be17\",\"unique_id\":\"boc_laugfs-supermarket\",\"bank\":\"boc\",\"title\":\"Laugfs Supermarket\",\"category\":\"Supermarkets\",\"card_type\":\"Credit "
+    },
+    {
+        "name":  "banners",
+        "status":  200,
+        "ok":  true,
+        "hasRawOffer":  false,
+        "preview":  "{\"items\":[],\"total\":0}"
+    },
+    {
+        "name":  "prompt",
+        "status":  200,
+        "ok":  true,
+        "hasRawOffer":  false,
+        "preview":  "{\"show\":false,\"title\":\"Promote your offer with us\",\"body\":\"Reach shoppers looking for deals across Sri Lanka. Tell us about your promotion and we will help you get listed.\",\"ctaTex"
+    },
+    {
+        "name":  "review",
+        "status":  200,
+        "ok":  true,
+        "hasRawOffer":  true,
+        "preview":  "{\"offer\":{\"id\":\"14c301f1-de0f-4856-8214-4a7da051be17\",\"unique_id\":\"boc_laugfs-supermarket\",\"bank\":\"boc\",\"source_url\":\"https://www.boc.lk/personal-banking/card-offers/supermarkets/l"
+    }
+]

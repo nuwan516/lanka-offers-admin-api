@@ -13,7 +13,7 @@
  *    silently falling back to a paid provider.
  */
 
-import type { LlmProvider } from '@/core/types/validation';
+import type { LlmProvider } from '@/domain/validation';
 
 function envBool(name: string, fallback: boolean): boolean {
   const raw = process.env[name];

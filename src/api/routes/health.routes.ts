@@ -1,8 +1,8 @@
 import { Router, Request, Response } from 'express';
-import { statsRepository } from '@/infrastructure/repositories/stats.repository';
-import { jobManager } from '../services/job-manager';
-import { scraperScheduler } from '../services/scraper-scheduler';
-import { bankRepository, BankOverview } from '@/infrastructure/repositories/bank.repository';
+import { statsRepository } from '@/infrastructure/db/stats.repository';
+import { jobManager } from '../services/job-manager.service';
+import { scraperScheduler } from '../services/scraper-scheduler.service';
+import { bankRepository, BankOverview } from '@/infrastructure/db/bank.repository';
 import { evaluateOperationalAlerts, BankHealthInput } from '@/domain/operational-alerts';
 
 const router = Router();

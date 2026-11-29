@@ -5,15 +5,15 @@
  */
 import { pool, withTransaction } from './db-client';
 import type { PoolClient } from 'pg';
-import type { Offer } from '@/core/types/offers';
-import { OfferValidator } from '@/parsing/validators/offer-validator';
+import type { Offer } from '@/domain/offers';
+import { OfferValidator } from '@/validation/offer-validator';
 import { computeEffectiveOffer, sanitizeManualOverride, type ManualOverride } from '@/domain/effective-offer';
 import {
   isValidTransition,
   nextLifecycleStatus,
   type OfferLifecycleStatus,
   type OfferReviewAction,
-} from '@/domain/offer-lifecycle';
+} from '@/domain/lifecycle';
 import { validateSourceProvenance } from '@/domain/source-provenance';
 import { resolveCanonicalMerchant } from '@/domain/merchant-canonicalizer';
 import { determineLocationScope } from '@/domain/location-scope';
@@ -29,6 +29,7 @@ export interface OfferWorkflowRow {
   db_status: OfferLifecycleStatus;
   change_status: string;
   raw_offer: Offer;
+  published_candidate?: Offer | null;
   manual_override: ManualOverride;
   pending_candidate: Offer | null;
   pending_lifecycle_status: OfferLifecycleStatus | null;
@@ -53,8 +54,16 @@ export class WorkflowError extends Error {}
 
 // ─── Reads ────────────────────────────────────────────────────────────────────
 
+// Published source versions live in append-only review history, never in raw_offer.
+const WORKFLOW_SELECT = `SELECT offers.*,
+  (SELECT changes_json->'publishedCandidate' FROM offer_review_history
+   WHERE offer_id = offers.id AND action = 'published'
+     AND changes_json ? 'publishedCandidate'
+   ORDER BY created_at DESC, id DESC LIMIT 1) AS published_candidate
+  FROM offers`;
+
 export async function getOfferWorkflow(idOrUniqueId: string): Promise<OfferWorkflowRow | null> {
-  const res = await pool.query<OfferWorkflowRow>(`SELECT * FROM offers WHERE id::text = $1 OR unique_id = $1`, [
+  const res = await pool.query<OfferWorkflowRow>(`${WORKFLOW_SELECT} WHERE id::text = $1 OR unique_id = $1`, [
     idOrUniqueId,
   ]);
   return res.rows[0] ?? null;
@@ -70,19 +79,18 @@ export async function getReviewHistory(offerId: string): Promise<ReviewHistoryEn
 
 /** The offer as it would look if published right now (candidate + manual overrides). */
 export function computeEffectivePreview(row: OfferWorkflowRow): Offer {
-  const candidate = row.pending_candidate ?? row.raw_offer;
+  const candidate = row.pending_candidate ?? row.published_candidate ?? row.raw_offer;
   return computeEffectiveOffer(candidate, row.manual_override);
 }
 
 /**
  * Live published baseline for 3-way review diffs.
- * When a pending_candidate is staged, consumers still see raw_offer merged with
- * manual_override (manual wins). raw_offer alone is evidence, not the live view.
+ * Uses the last published source snapshot with manual overrides, independently of pending review.
  * Returns null for greenfield offers that were never published.
  */
 export function computePublishedBaseline(row: OfferWorkflowRow): Offer | null {
-  if (!row.pending_candidate) return null;
-  return computeEffectiveOffer(row.raw_offer, row.manual_override);
+  if (!row.published_candidate && row.db_status !== 'PUBLISHED') return null;
+  return computeEffectiveOffer(row.published_candidate ?? row.raw_offer, row.manual_override);
 }
 
 export interface BulkTransitionResult {
@@ -177,7 +185,7 @@ export async function logHistory(
   );
 }
 
-// ─── Manual correction (Step 5/12) ───────────────────────────────────────────
+// ─── Manual correction ───────────────────────────────────────────
 
 export interface SaveCorrectionResult {
   manualOverride: ManualOverride;
@@ -201,7 +209,7 @@ export async function saveManualCorrection(
   const clean = sanitizeManualOverride(override);
 
   return withTransaction(async (client) => {
-    const res = await client.query<OfferWorkflowRow>(`SELECT * FROM offers WHERE id = $1 FOR UPDATE`, [offerId]);
+    const res = await client.query<OfferWorkflowRow>(`${WORKFLOW_SELECT} WHERE id = $1 FOR UPDATE`, [offerId]);
     const row = res.rows[0];
     if (!row) throw new WorkflowError('Offer not found');
 
@@ -216,7 +224,7 @@ export async function saveManualCorrection(
     }
 
     const merged: ManualOverride = { ...(row.manual_override ?? {}), ...clean };
-    const candidate = row.pending_candidate ?? row.raw_offer;
+    const candidate = row.pending_candidate ?? row.published_candidate ?? row.raw_offer;
     const effective = computeEffectiveOffer(candidate, merged);
     const ruleResult = new OfferValidator().validate(effective);
 
@@ -238,7 +246,7 @@ export async function saveManualCorrection(
   });
 }
 
-// ─── Review actions / transitions (Step 6/7) ─────────────────────────────────
+// ─── Review actions / transitions ─────────────────────────────────
 
 export interface TransitionResult {
   id: string;
@@ -264,7 +272,7 @@ export async function transitionOffer(
     if (fencingToken) {
       await assertActiveLease(client, fencingToken, true);
     }
-    const res = await client.query<OfferWorkflowRow>(`SELECT * FROM offers WHERE id = $1 FOR UPDATE`, [offerId]);
+    const res = await client.query<OfferWorkflowRow>(`${WORKFLOW_SELECT} WHERE id = $1 FOR UPDATE`, [offerId]);
     const row = res.rows[0];
     if (!row) throw new WorkflowError('Offer not found');
 
@@ -278,12 +286,12 @@ export async function transitionOffer(
       }
     }
 
-    // A staged candidate (Step 10) is what's actually "under review" for a
+    // A staged candidate is what's actually "under review" for a
     // PUBLISHED offer — APPROVE/REJECT/SEND_BACK must act on
     // pending_lifecycle_status, never on the live db_status, so the
     // published offer keeps showing its current value while its pending
     // update is reviewed.
-    const isStaged = row.pending_candidate != null && !TOP_LEVEL_ONLY_ACTIONS.has(action);
+    const isStaged = row.db_status === 'PUBLISHED' && row.pending_candidate != null && !TOP_LEVEL_ONLY_ACTIONS.has(action);
     const from: OfferLifecycleStatus = isStaged ? (row.pending_lifecycle_status ?? 'REVIEW_REQUIRED') : row.db_status;
 
     if (!isValidTransition(from, action)) {
@@ -304,7 +312,7 @@ export async function transitionOffer(
     }
 
     if (action === 'APPROVE' || action === 'APPROVE_WITH_CORRECTIONS') {
-      const candidate = row.pending_candidate ?? row.raw_offer;
+      const candidate = row.pending_candidate ?? row.published_candidate ?? row.raw_offer;
       const prov = validateSourceProvenance(candidate, row.raw_offer);
       if (!prov.valid) {
         throw new WorkflowError(`Cannot ${action} offer: failed server-side provenance validation (${prov.reason})`);
@@ -314,7 +322,7 @@ export async function transitionOffer(
     // PUBLISH must never be a bare status flip — it has to go through the
     // same merge + re-validate logic as the dedicated sync endpoint, or a
     // direct PUBLISH call would mark an offer live without ever writing its
-    // corrected/merged fields (Part 9 correctness).
+    // corrected/merged fields.
     if (action === 'PUBLISH') {
       const syncResult = await syncOneOfferWithClient(client, offerId, fencingToken);
       if (syncResult.outcome !== 'published') {
@@ -363,7 +371,7 @@ export async function transitionOffer(
   });
 }
 
-// ─── Sync / publish (Step 8/9) ────────────────────────────────────────────────
+// ─── Sync / publish ────────────────────────────────────────────────
 
 export type SyncOutcome = 'published' | 'unchanged' | 'failed' | 'skipped';
 
@@ -400,7 +408,7 @@ async function syncOneOfferWithClient(
   if (fencingToken) {
     await assertActiveLease(client, fencingToken, true);
   }
-  const res = await client.query<OfferWorkflowRow>(`SELECT * FROM offers WHERE id = $1 FOR UPDATE`, [offerId]);
+  const res = await client.query<OfferWorkflowRow>(`${WORKFLOW_SELECT} WHERE id = $1 FOR UPDATE`, [offerId]);
   const row = res.rows[0];
   if (!row) return { offerId, outcome: 'failed', reason: 'not_found' };
 
@@ -412,7 +420,7 @@ async function syncOneOfferWithClient(
     return { offerId, outcome: 'skipped', reason: `not eligible (db_status=${row.db_status})` };
   }
 
-  const candidate = row.pending_candidate ?? row.raw_offer;
+  const candidate = row.pending_candidate ?? row.published_candidate ?? row.raw_offer;
   const prov = validateSourceProvenance(candidate, row.raw_offer);
   if (!prov.valid) {
     await logHistory(client, offerId, 'sync_failed', row.db_status, row.db_status,
@@ -469,9 +477,6 @@ async function syncOneOfferWithClient(
     validTo: validity?.validTo ?? null,
     cardEligibility: JSON.stringify(effective.cardEligibility ?? {}),
     geoLocations: JSON.stringify(geoLocations),
-    // Promote staged scrape to new evidence baseline. Never bake manual_override
-    // into raw_offer (immutable evidence). Greenfield publish leaves raw_offer as-is.
-    nextRawOffer: row.pending_candidate ? JSON.stringify(row.pending_candidate) : null,
     canonicalMerchant: canonicalRes.canonicalName,
     locationScope: scopeRes.scope,
     description: effective.offer?.description ?? null,
@@ -487,29 +492,27 @@ async function syncOneOfferWithClient(
     imageUrl: imageUrl,
   };
 
-  // Sequential placeholders — denormalized columns get effective; raw_offer
-  // only advances when a staged candidate is being accepted.
+  // Publish normalized fields while keeping insert-time evidence unchanged.
   await client.query(
     `UPDATE offers SET
        title = $2, category = $3, card_type = $4, merchant_name = $5, merchant_location = $6,
        discount_percentage = $7, valid_from = $8, valid_to = $9, card_eligibility = $10,
        geo_locations = $11::jsonb,
-       raw_offer = COALESCE($12::jsonb, raw_offer),
        content_hash = COALESCE(pending_candidate->>'contentHash', content_hash),
        db_status = 'PUBLISHED', change_status = COALESCE(pending_change_status, change_status),
-       canonical_merchant = $13, location_scope = $14, description = $15, terms = $16,
-       min_spend = $17, max_discount = $18, max_bill_value = $19, installment_plans = $20,
-       recurrence = $21, booking_required = $22, booking_phone = $23, pdf_terms_url = $24,
+       canonical_merchant = $12, location_scope = $13, description = $14, terms = $15,
+       min_spend = $16, max_discount = $17, max_bill_value = $18, installment_plans = $19,
+       recurrence = $20, booking_required = $21, booking_phone = $22, pdf_terms_url = $23,
        image_url = CASE
-         WHEN $26::text IS NOT NULL THEN '/api/images/' || $26
-         WHEN $25::text IS NOT NULL THEN $25
+         WHEN $25::text IS NOT NULL THEN '/api/images/' || $25
+         WHEN $24::text IS NOT NULL THEN $24
          ELSE image_url
        END,
-       image_source_url = COALESCE($27, image_source_url),
-       image_storage_key = COALESCE($26, image_storage_key),
-       image_content_hash = COALESCE($28, image_content_hash),
-       image_mime_type = COALESCE($29, image_mime_type),
-       image_size_bytes = COALESCE($30, image_size_bytes),
+       image_source_url = COALESCE($26, image_source_url),
+       image_storage_key = COALESCE($25, image_storage_key),
+       image_content_hash = COALESCE($27, image_content_hash),
+       image_mime_type = COALESCE($28, image_mime_type),
+       image_size_bytes = COALESCE($29, image_size_bytes),
        pending_candidate = NULL, pending_lifecycle_status = NULL, pending_change_status = NULL,
        published_at = NOW(), updated_at = NOW()
      WHERE id = $1`,
@@ -517,7 +520,7 @@ async function syncOneOfferWithClient(
       offerId, effective.title, effective.category, effective.cardType,
       effective.merchant?.name, effective.merchant?.location,
       cols.discount, cols.validFrom, cols.validTo, cols.cardEligibility,
-      cols.geoLocations, cols.nextRawOffer,
+      cols.geoLocations,
       cols.canonicalMerchant, cols.locationScope, cols.description, cols.terms,
       cols.minSpend, cols.maxDiscount, cols.maxBillValue, cols.installmentPlans,
       cols.recurrence, cols.bookingRequired, cols.bookingPhone, cols.pdfTermsUrl,
@@ -535,11 +538,11 @@ async function syncOneOfferWithClient(
     client,
   });
 
-  await logHistory(client, offerId, 'published', row.db_status, 'PUBLISHED', {}, null);
+  await logHistory(client, offerId, 'published', row.db_status, 'PUBLISHED', { publishedCandidate: candidate }, null);
   return { offerId, outcome: 'published' };
 }
 
-// ─── Bulk sync (Step 13) ──────────────────────────────────────────────────────
+// ─── Bulk sync ──────────────────────────────────────────────────────
 
 export interface BulkSyncSummary {
   syncRunId: string;

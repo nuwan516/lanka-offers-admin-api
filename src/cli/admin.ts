@@ -26,7 +26,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { pool, closePool } from '@/infrastructure/db/db-client';
 import { reconcileExpiredOffers } from '@/infrastructure/db/offer-workflow-repository';
-import { statsRepository } from '@/infrastructure/repositories/stats.repository';
+import { statsRepository } from '@/infrastructure/db/stats.repository';
 
 // ─── ANSI Styling Helpers ───────────────────────────────────────────────────
 
@@ -107,6 +107,47 @@ async function handleStatus(): Promise<void> {
       console.log(`  • Pending Candidates:         ${stats.duplicates.pending ?? 0}`);
       console.log(`  • Confirmed Duplicates:       ${stats.duplicates.confirmed ?? 0}`);
       console.log(`  • Marked Non-Duplicates:      ${stats.duplicates.notDuplicate ?? 0}`);
+    }
+
+    try {
+      const banners = await pool.query<{ active: string; total: string }>(
+        `SELECT
+           COUNT(*) FILTER (WHERE is_active)::TEXT AS active,
+           COUNT(*)::TEXT AS total
+         FROM consumer_banners`
+      );
+      const prompt = await pool.query<{
+        enabled: boolean;
+        threshold: number;
+        threshold_metric: string;
+      }>(
+        `SELECT enabled, threshold, threshold_metric
+         FROM submit_offer_prompt_config WHERE id = 'default'`
+      );
+      const published = await pool.query<{ count: string }>(
+        `SELECT COUNT(*)::TEXT AS count FROM offers
+         WHERE db_status = 'PUBLISHED'
+           AND (valid_to IS NULL OR valid_to >= (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Colombo')::date)`
+      );
+      const b = banners.rows[0];
+      const p = prompt.rows[0];
+      console.log(`\n${BOLD}[ENGAGEMENT] Consumer banners & submit-offer prompt:${RESET}`);
+      console.log(
+        `  • Active banners:             ${Number(b?.active || 0) > 0 ? CYAN : WHITE}${b?.active ?? 0}${RESET} / ${b?.total ?? 0} total`
+      );
+      if (p) {
+        const enabledLabel = p.enabled ? `${YELLOW}ON${RESET}` : `${GREEN}OFF${RESET}`;
+        console.log(`  • Submit-offer prompt:        ${enabledLabel}`);
+        console.log(
+          `  • Threshold:                  ${p.threshold} (${p.threshold_metric}; published=${published.rows[0]?.count ?? 0})`
+        );
+      } else {
+        console.log(`  • Submit-offer prompt:        ${YELLOW}config missing — run npm run migrate (007)${RESET}`);
+      }
+    } catch {
+      console.log(
+        `\n${BOLD}[ENGAGEMENT]${RESET} ${DIM}Tables missing — apply migration 007 (see docs/consumer-engagement.md).${RESET}`
+      );
     }
   }
 }
@@ -324,6 +365,10 @@ function printHelp(): void {
   console.log(`  ${CYAN}rules [bank]${RESET}           List dynamic rules from bank_parser_rules database`);
   console.log(`  ${CYAN}clean${RESET}                  Clear local scraper caches and temporary files`);
   console.log(`  ${CYAN}help${RESET}                   Display this manual\n`);
+
+  console.log(`${BOLD}CONSUMER ENGAGEMENT:${RESET}`);
+  console.log(`  Banners + submit-offer prompt are managed via admin API routes.`);
+  console.log(`  See docs/consumer-engagement.md (status shows active banner / prompt flags).\n`);
 
   console.log(`${BOLD}EXAMPLES:${RESET}`);
   console.log(`  npm run admin status`);

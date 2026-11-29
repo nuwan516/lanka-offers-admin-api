@@ -1,8 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
-import type { Offer } from '@/core/types/offers';
-import type { ValidationPipelineReport } from '@/parsing/validators/validation-pipeline';
+import type { Offer } from '@/domain/offers';
+import type { ValidationPipelineReport } from '@/api/services/validation-pipeline.service';
 import {
   classifyDetailedOfferQuality,
   ExtendedQualityCategory,

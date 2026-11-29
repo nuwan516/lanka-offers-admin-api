@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { Offer } from '../src/core/types/offers';
+import { Offer } from '../src/domain/offers';
 import { parseHNBDetail } from '../src/banks/hnb/hnb-parser';
 import { parseBOCOffer } from '../src/banks/boc/boc-parser';
 import { parsePeoplesOffer } from '../src/banks/peoples/peoples-parser';
@@ -11,8 +11,8 @@ import { parseNDBOffer } from '../src/banks/ndb/ndb-parser';
 import { parseDFCCOffer } from '../src/banks/dfcc/dfcc-parser';
 import { parsePABCOffer } from '../src/banks/pabc/pabc-parser';
 import { parseComBankOffer } from '../src/banks/combank/combank-parser';
-import { UnifiedOfferOrchestrator } from '../src/parsing/validators/unified-offer-orchestrator';
-import { toFullOfferValidationProposal } from '../src/llm/schemas/offer-validation.schema';
+import { UnifiedOfferOrchestrator } from '../src/api/services/unified-offer-orchestrator.service';
+import { toFullOfferValidationProposal } from '../src/validation/schemas/offer-validation.schema';
 
 async function main() {
   console.log('=== BANK-WISE OFFER INFORMATION, RAW VS EXTRACTED DATA, AND LLM TOOL VALIDATION AUDIT ===\n');

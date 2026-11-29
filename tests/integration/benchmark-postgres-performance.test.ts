@@ -16,10 +16,10 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
-import { RealPostgresHarness } from '../../src/test/real-postgres-harness';
+import { RealPostgresHarness } from './support/real-postgres-harness';
 import { PublicOfferQueryHarness } from './helpers/public-offer-query-harness';
 import { upsertOffer, createScrapeRun, type FencingToken } from '../../src/infrastructure/db/offer-repository';
-import { Offer, PeriodType, RecurrenceType } from '../../src/core/types/offers';
+import { Offer, PeriodType, RecurrenceType } from '../../src/domain/offers';
 
 let harness: RealPostgresHarness;
 let poolAdapter: ReturnType<RealPostgresHarness['getPoolAdapter']>;

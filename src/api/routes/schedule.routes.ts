@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { scraperScheduler } from '../services/scraper-scheduler';
+import { scraperScheduler } from '../services/scraper-scheduler.service';
 
 const router = Router();
 

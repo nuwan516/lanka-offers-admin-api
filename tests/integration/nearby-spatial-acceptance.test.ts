@@ -20,7 +20,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { RealPostgresHarness } from '../../src/test/real-postgres-harness';
+import { RealPostgresHarness } from './support/real-postgres-harness';
 
 let harness: RealPostgresHarness;
 let poolAdapter: ReturnType<RealPostgresHarness['getPoolAdapter']>;

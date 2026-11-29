@@ -1,5 +1,5 @@
 import * as crypto from 'crypto';
-import { Offer } from '@/core/types/offers';
+import { Offer } from '@/domain/offers';
 
 export interface StableOfferIdInput {
   source: string;

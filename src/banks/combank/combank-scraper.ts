@@ -1,5 +1,5 @@
 import { BaseScraper, ScraperConfig } from '@/banks/base-scraper';
-import { Offer } from '@/core/types/offers';
+import { Offer } from '@/domain/offers';
 import { BankCategory, COMBANK_CATEGORIES } from '@/config/banks';
 import { ComBankFetcher } from './combank-fetcher';
 import { ComBankListItem, ComBankRawOffer, parseComBankOffer } from './combank-parser';

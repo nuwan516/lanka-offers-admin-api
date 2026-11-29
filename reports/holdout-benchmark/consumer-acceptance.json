@@ -1,5 +1,5 @@
 {
-  "evaluatedAt": "2026-10-30T15:38:30.507Z",
+  "evaluatedAt": "2026-11-29T14:18:10.693Z",
   "gate": "TASK_5_CONSUMER_ACCEPTANCE_PROOF",
   "webConsumerAcceptance": {
     "framework": "Next.js 16 (App Router / Turbopack / Tailwind 4)",
