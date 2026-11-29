@@ -1,3 +1,11 @@
+/**
+ * Lanka Offers — Offer Validation Schemas & Mapper
+ *
+ * Differential (small) ValidationDecision is mapped into the full proposal
+ * used by the rest of the pipeline. All hard-coded guesses and dead fallbacks
+ * have been removed so the quality gate reflects the actual decision.
+ */
+
 import { z } from 'zod';
 import { EDITABLE_FIELD_PATHS } from '@/domain/effective-offer';
 import {
@@ -42,7 +50,6 @@ export const EvidenceSnippetSchema = z.object({
   offset: z.number().int().nonnegative().optional(),
   tokenHash: z.string().optional(),
 });
-
 export type EvidenceSnippet = z.infer<typeof EvidenceSnippetSchema>;
 
 const editableFieldPathEnum = z.enum(EDITABLE_FIELD_PATHS);
@@ -57,7 +64,6 @@ export const FieldCorrectionProposalSchema = z.object({
   reason: z.string().min(5, 'Correction reason must be at least 5 characters'),
   confidence: z.enum(CONFIDENCE_LEVEL_VALUES),
 });
-
 export type FieldCorrectionProposal = z.infer<typeof FieldCorrectionProposalSchema>;
 
 export const FieldValidationStateSchema = z.object({
@@ -70,7 +76,6 @@ export const FieldValidationStateSchema = z.object({
   warning: z.string().nullable().optional(),
   correction: FieldCorrectionProposalSchema.nullable().optional(),
 });
-
 export type FieldValidationState = z.infer<typeof FieldValidationStateSchema>;
 
 const calendarDateString = z
@@ -94,7 +99,6 @@ export const FinancialTermsProposalSchema = z.object({
   currency: z.literal('LKR'),
   evidenceIds: z.array(z.string()),
 });
-
 export type FinancialTermsProposal = z.infer<typeof FinancialTermsProposalSchema>;
 
 export const CardEligibilityProposalSchema = z.object({
@@ -106,7 +110,6 @@ export const CardEligibilityProposalSchema = z.object({
   isCorporateExcluded: z.boolean().optional(),
   evidenceIds: z.array(z.string()),
 });
-
 export type CardEligibilityProposal = z.infer<typeof CardEligibilityProposalSchema>;
 
 export const ValidityDatesProposalSchema = z.object({
@@ -116,7 +119,6 @@ export const ValidityDatesProposalSchema = z.object({
   specificDays: z.array(z.enum(WEEKDAY_VALUES)).optional(),
   evidenceIds: z.array(z.string()),
 });
-
 export type ValidityDatesProposal = z.infer<typeof ValidityDatesProposalSchema>;
 
 export const OfferQualityGateSchema = z.object({
@@ -126,7 +128,6 @@ export const OfferQualityGateSchema = z.object({
   hasUnsupportedClaims: z.boolean(),
   reasons: z.array(z.string()),
 });
-
 export type OfferQualityGate = z.infer<typeof OfferQualityGateSchema>;
 
 const locationScopeField = z
@@ -151,14 +152,12 @@ export const FullOfferValidationProposalSchema = z.object({
   qualityGate: OfferQualityGateSchema,
   summaryReasoning: z.string().min(10),
 });
-
 export type FullOfferValidationProposal = z.infer<typeof FullOfferValidationProposalSchema>;
 
 export const EvidenceReferenceSchema = z.object({
-  snippetId: z.string().min(1, 'Evidence snippet ID is required'),
+  snippetId: z.string().min(1),
   quote: z.string().optional(),
 });
-
 export type EvidenceReference = z.infer<typeof EvidenceReferenceSchema>;
 
 export const FieldCorrectionSchema = z.object({
@@ -171,7 +170,6 @@ export const FieldCorrectionSchema = z.object({
   reason: z.string().min(5, 'Correction reason must be at least 5 characters'),
   confidence: z.enum(CONFIDENCE_LEVEL_VALUES).default('HIGH'),
 });
-
 export type FieldCorrection = z.infer<typeof FieldCorrectionSchema>;
 
 export const UnresolvedIssueSchema = z.object({
@@ -180,7 +178,6 @@ export const UnresolvedIssueSchema = z.object({
   description: z.string().min(5, 'Issue description must be at least 5 characters'),
   evidenceIds: z.array(z.string()).optional(),
 });
-
 export type UnresolvedIssue = z.infer<typeof UnresolvedIssueSchema>;
 
 export const ValidationDecisionSchema = z.object({
@@ -192,7 +189,6 @@ export const ValidationDecisionSchema = z.object({
   summaryReasoning: z.string().min(10, 'Summary reasoning must be at least 10 characters'),
   locationScope: locationScopeField.optional(),
 });
-
 export type ValidationDecision = z.infer<typeof ValidationDecisionSchema>;
 
 /**
@@ -309,9 +305,10 @@ export function toFullOfferValidationProposal(
       evidenceIds: primaryEvidenceIds,
     },
     locationScope,
+    locationScope,
     corrections: decision.corrections.map((c) => ({
       fieldPath: c.fieldPath,
-      originalValue: c.originalValue,
+      originalValue: c.originalValue ?? null,
       proposedValue: c.proposedValue,
       evidenceIds: c.evidenceIds,
       reason: c.reason,
