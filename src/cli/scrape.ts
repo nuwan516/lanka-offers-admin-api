@@ -1,9 +1,9 @@
-import { runScrape } from '@/api/services/scrape.service';
-export { scrapeBank } from '@/api/services/scrape.service';
+import { runScrape } from '@/application/scrape-run';
+export { scrapeBank } from '@/application/scrape-run';
 
 if (require.main === module) {
   runScrape().catch((err) => {
-    console.error('\n  ❌ Fatal error:', err instanceof Error ? err.message : err);
+    console.error(err);
     process.exit(1);
   });
 }

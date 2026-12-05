@@ -33,7 +33,7 @@ function envString<T extends string>(name: string, fallback: T): T {
   return (raw && raw.trim().length > 0 ? raw.trim() : fallback) as T;
 }
 
-// ─── Provider policy ────────────────────────────────────────────────────────
+// Provider policy
 
 export type LlmMode = 'free_only' | 'allow_paid';
 
@@ -47,7 +47,7 @@ export interface LlmPolicyConfig {
   validatorVersion: string;
 }
 
-// ─── Quota / CostGuard config ───────────────────────────────────────────────
+// Quota / CostGuard config
 
 export interface ServiceQuotaConfig {
   service: string;

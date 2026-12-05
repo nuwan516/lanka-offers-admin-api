@@ -1,4 +1,4 @@
-// ─── Shared ───────────────────────────────────────────────────────────────────
+// Shared
 
 export interface BankCategory {
   id: number;
@@ -37,7 +37,7 @@ export interface BankConfig {
   capabilities: Record<BankCapability, boolean>;
 }
 
-// ─── HNB ─────────────────────────────────────────────────────────────────────
+// HNB
 
 export const HNB_CATEGORIES: BankCategory[] = [
   { id: 1, name: 'Hotel', slug: 'hotel', url: 'https://venus.hnb.lk/api/get_all_web_card_promos?cat=1&page={page}&cardType=all', sourceType: 'json-api' },
@@ -58,7 +58,7 @@ export const HNB_CATEGORIES: BankCategory[] = [
   { id: 0, name: 'All', slug: 'all', url: 'https://venus.hnb.lk/api/get_all_web_card_promos?page={page}&cardType=all', sourceType: 'json-api' },
 ];
 
-// ─── Sampath ──────────────────────────────────────────────────────────────────
+// Sampath
 // Sampath API: GET /api/offers?type=<type>&page={page}&pageSize=20
 
 export const SAMPATH_CATEGORIES: BankCategory[] = [
@@ -78,7 +78,7 @@ export const SAMPATH_CATEGORIES: BankCategory[] = [
   { id: 0, name: 'All', slug: 'all', url: 'https://www.sampath.lk/sampath-cards/credit-card-offer', sourceType: 'headless-browser', browserRequired: true },
 ];
 
-// ─── BOC ──────────────────────────────────────────────────────────────────────
+// BOC
 // Bank of Ceylon promotions page (HTML-scraped, Cheerio)
 
 export const BOC_CATEGORIES: BankCategory[] = [
@@ -97,7 +97,7 @@ export const BOC_CATEGORIES: BankCategory[] = [
   { id: 13, name: 'VISA Offers', slug: 'visa-offers', url: 'https://www.boc.lk/personal-banking/card-offers/visa-offers', sourceType: 'html', detailRequired: true },
 ];
 
-// ─── People's Bank ────────────────────────────────────────────────────────────
+// People's Bank
 
 // Site restructured (observed 2026-07): offers now live under
 // /promotion-category/<slug>/?cardType=credit_card|debit_card with hubs at
@@ -128,7 +128,7 @@ export const PEOPLES_CATEGORIES: BankCategory[] = [
   peoplesCategory(13, 'Book Store', 'book-store', 'both'),
 ];
 
-// ─── Seylan ───────────────────────────────────────────────────────────────────
+// Seylan
 
 export const SEYLAN_CATEGORIES: BankCategory[] = [
   { id: 1, name: 'Clothing', slug: 'style', url: 'https://www.seylan.lk/promotions/cards/style', sourceType: 'html', detailRequired: true },
@@ -163,7 +163,7 @@ export const SEYLAN_CATEGORIES: BankCategory[] = [
   { id: 99, name: 'All', slug: '', url: 'https://www.seylan.lk/promotions/cards', sourceType: 'html', detailRequired: true },
 ];
 
-// ─── NDB ──────────────────────────────────────────────────────────────────────
+// NDB
 
 export const NDB_CATEGORIES: BankCategory[] = [
   { id: 1, name: 'Privilege Weekend', slug: 'privilege-weekend', url: 'https://www.ndbbank.com/cards/card-offers/privilege-weekend', sourceType: 'headless-browser', browserRequired: true, pdfRequired: true },
@@ -190,7 +190,7 @@ export const NDB_CATEGORIES: BankCategory[] = [
   { id: 99, name: 'All', slug: '', url: 'https://www.ndbbank.com/cards/card-offers', sourceType: 'headless-browser', browserRequired: true, pdfRequired: true },
 ];
 
-// ─── DFCC ─────────────────────────────────────────────────────────────────────
+// DFCC
 
 export const DFCC_CATEGORIES: BankCategory[] = [
   { id: 1, name: 'Dining', slug: 'dining-promotion-credit', url: 'https://www.dfcc.lk/cards/cards-promotions/dining-promotion-credit', sourceType: 'html', detailRequired: false },
@@ -211,7 +211,7 @@ export const DFCC_CATEGORIES: BankCategory[] = [
 ];
 
 
-// ─── Pan Asia ─────────────────────────────────────────────────────────────────
+// Pan Asia
 
 // The site has ONE offers page (/card-offers/) with a client-side category
 // filter bar — there are no separate per-category URLs, and most filter
@@ -224,7 +224,7 @@ export const PABC_CATEGORIES: BankCategory[] = [
   { id: 1, name: 'Card Offers', slug: 'card-offers', url: 'https://www.pabcbank.com/card-offers/', sourceType: 'headless-browser', browserRequired: true },
 ];
 
-// ─── NSB ──────────────────────────────────────────────────────────────────────
+// NSB
 // WordPress site; single listing paginates via /category/card-offers/page/N/
 // (verified live 2026-07-19). No sub-categories exist on the site itself.
 
@@ -232,7 +232,7 @@ export const NSB_CATEGORIES: BankCategory[] = [
   { id: 1, name: 'Card Offers', slug: 'card-offers', url: 'https://www.nsb.lk/category/card-offers/', sourceType: 'html', detailRequired: true },
 ];
 
-// ─── Commercial Bank (ComBank) ─────────────────────────────────────────────────
+// Commercial Bank (ComBank)
 // Every category lives on ONE listing page as `.offers-row` blocks — unlike
 // DFCC/NDB/People's there is no per-category URL. Verified live 2026-08-01.
 
@@ -240,7 +240,7 @@ export const COMBANK_CATEGORIES: BankCategory[] = [
   { id: 1, name: 'Rewards & Promotions', slug: 'rewards-promotions', url: 'https://www.combank.lk/rewards-promotions', sourceType: 'html', detailRequired: true },
 ];
 
-// ─── Registry ─────────────────────────────────────────────────────────────────
+// Registry
 
 export const BANK_CATEGORIES: Record<BankName, BankCategory[]> = {
   hnb: HNB_CATEGORIES,

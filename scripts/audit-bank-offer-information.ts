@@ -11,7 +11,7 @@ import { parseNDBOffer } from '../src/banks/ndb/ndb-parser';
 import { parseDFCCOffer } from '../src/banks/dfcc/dfcc-parser';
 import { parsePABCOffer } from '../src/banks/pabc/pabc-parser';
 import { parseComBankOffer } from '../src/banks/combank/combank-parser';
-import { UnifiedOfferOrchestrator } from '../src/api/services/unified-offer-orchestrator.service';
+import { UnifiedOfferOrchestrator } from '../src/application/validation/unified-offer-orchestrator.service';
 import { toFullOfferValidationProposal } from '../src/validation/schemas/offer-validation.schema';
 
 async function main() {

@@ -1,9 +1,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { exportDryRunArtifacts } from '@/cli/dry-run-exporter';
+import { exportDryRunArtifacts } from '@/application/scrape-run/dry-run-exporter';
 import type { Offer } from '@/domain/offers';
 import { PeriodType, RecurrenceType } from '@/domain/offers';
-import type { ValidationPipelineReport } from '@/api/services/validation-pipeline.service';
+import type { ValidationPipelineReport } from '@/application/validation/validation-pipeline.service';
 
 function makeMockOffer(id = '001', title = '20% Off Dining at Cafe'): Offer {
   return {

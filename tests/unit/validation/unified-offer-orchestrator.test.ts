@@ -1,4 +1,4 @@
-import { UnifiedOfferOrchestrator } from '@/api/services/unified-offer-orchestrator.service';
+import { UnifiedOfferOrchestrator } from '@/application/validation/unified-offer-orchestrator.service';
 import { Offer, PeriodType, RecurrenceType } from '@/domain/offers';
 
 describe('Unified Offer Validation Orchestrator', () => {

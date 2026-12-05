@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import * as path from 'path';
 import * as fs from 'fs';
-import { jobManager, ScrapeExecutionOptions, VALID_BANKS } from '../services/job-manager.service';
+import { jobManager, type ScrapeExecutionOptions, VALID_BANKS } from '@/application/jobs';
 
 const router = Router();
 const PROJECT_ROOT = path.resolve(__dirname, '..', '..', '..');

@@ -16,7 +16,7 @@
 
 import { RealPostgresHarness } from './support/real-postgres-harness';
 import { Offer, PeriodType, RecurrenceType } from '../../src/domain/offers';
-import { UnifiedOfferOrchestrator } from '../../src/api/services/unified-offer-orchestrator.service';
+import { UnifiedOfferOrchestrator } from '../../src/application/validation/unified-offer-orchestrator.service';
 import { toFullOfferValidationProposal } from '../../src/validation/schemas/offer-validation.schema';
 import { computeOfferContentHash } from '../../src/parsing/normalization/offer-normalizer';
 import {

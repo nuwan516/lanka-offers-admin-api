@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { RealPostgresHarness } from './support/real-postgres-harness';
 import { Offer } from '../../src/domain/offers';
-import { ValidationPipeline } from '../../src/api/services/validation-pipeline.service';
+import { ValidationPipeline } from '../../src/application/validation/validation-pipeline.service';
 import {
   createScrapeRun,
   upsertOffer,

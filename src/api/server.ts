@@ -12,11 +12,9 @@ import * as fs from 'fs';
 import { correlationMiddleware } from './middleware/correlation';
 import { errorHandler } from './middleware/error-handler';
 import { formatSafePolicySummary } from '@/config/cost-control';
-import { jobManager } from './services/job-manager.service';
+import { jobManager, scraperScheduler, notificationScheduler } from '@/application/jobs';
 import { initDatabaseSchemas } from '@/infrastructure/db/db-init';
 import { registerAdminRoutes } from './register-admin-routes';
-import { scraperScheduler } from './services/scraper-scheduler.service';
-import { notificationScheduler } from './services/notification-scheduler.service';
 import { adminNetworkGuard } from './middleware/admin-network-guard';
 
 const app = express();

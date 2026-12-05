@@ -13,7 +13,7 @@ import 'dotenv/config';
 import * as fs from 'fs';
 import * as path from 'path';
 import { LlmValidator } from '@/infrastructure/llm/llm-validator';
-import { ValidationPipeline } from '@/api/services/validation-pipeline.service';
+import { ValidationPipeline } from '@/application/validation/validation-pipeline.service';
 import { Offer } from '@/domain/offers';
 import { resolveBankArgFromArgv } from '@/cli/bank-arg';
 

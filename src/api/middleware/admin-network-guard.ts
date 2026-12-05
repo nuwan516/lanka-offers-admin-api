@@ -1,10 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
 import { createHash, timingSafeEqual } from 'crypto';
 
+/** Only health is open without loopback/token. Consumer banners/prompt live on backend-api. */
 const PUBLIC_READ_PATHS = new Set([
   '/api/health',
-  '/api/public/banners',
-  '/api/public/submit-offer-prompt',
 ]);
 
 function isLoopbackAddress(ip: string | undefined): boolean {
@@ -26,10 +25,11 @@ function clientIsLocal(req: Request): boolean {
 }
 
 /**
- * Stage-1 local control plane:
- * - Health + public engagement GETs are always open.
+ * Local control plane:
+ * - Health GET/HEAD is always open.
  * - Loopback (127.0.0.1 / ::1) is trusted — no token required.
  * - Non-local requests require ADMIN_ACCESS_TOKEN (≥32 chars) via X-Admin-Token.
+ * - Public consumer engagement GETs are served by backend-api, not this process.
  */
 export function adminNetworkGuard(req: Request, res: Response, next: NextFunction): void {
   const path = req.path.toLowerCase().replace(/\/+$/, '');

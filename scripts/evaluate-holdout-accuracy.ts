@@ -32,7 +32,7 @@ import { determineLocationScope, LocationScope } from '../src/domain/location-sc
 import { scoreDuplicateCandidate } from '../src/domain/duplicate-detector';
 import { detectUpToSemantics } from '../src/validation/offer-evidence';
 import { parseFinancialTerms } from '../src/parsing/transaction/transaction-parser';
-import { UnifiedOfferOrchestrator } from '../src/api/services/unified-offer-orchestrator.service';
+import { UnifiedOfferOrchestrator } from '../src/application/validation/unified-offer-orchestrator.service';
 
 export interface FieldAccuracyMetric {
   fieldName: string;

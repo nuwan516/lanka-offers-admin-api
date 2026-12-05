@@ -30,7 +30,7 @@ import { Logger } from '@/infrastructure/logger/logger';
 import { BankName, getBankConfig } from '@/config/banks';
 import { Offer } from '@/domain/offers';
 import { dedupeOffers } from '@/parsing/normalization/offer-normalizer';
-import { ValidationPipeline } from '@/api/services/validation-pipeline.service';
+import { ValidationPipeline } from '@/application/validation/validation-pipeline.service';
 import { decideOfferQuality } from '@/domain/offer-quality-decision';
 import { OfferLifecycleStatus } from '@/domain/lifecycle';
 import { upsertOffer, createScrapeRun, completeScrapeRun } from '@/infrastructure/db/offer-repository';

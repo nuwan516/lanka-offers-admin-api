@@ -14,8 +14,8 @@
  * 10. Unexpected empty bank results -> Detected as anomaly warning in completeScrapeRun
  */
 
-import { UnifiedOfferOrchestrator } from '@/api/services/unified-offer-orchestrator.service';
-import { ValidationPipeline } from '@/api/services/validation-pipeline.service';
+import { UnifiedOfferOrchestrator } from '@/application/validation/unified-offer-orchestrator.service';
+import { ValidationPipeline } from '@/application/validation/validation-pipeline.service';
 import { OfferValidator } from '@/validation/offer-validator';
 import { OfferCorrectionValidator } from '@/validation/offer-correction-validator';
 import { Offer, PeriodType, RecurrenceType } from '@/domain/offers';

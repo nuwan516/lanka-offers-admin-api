@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { consumerEngagementRepository } from '@/infrastructure/db/consumer-engagement.repository';
+import { consumerEngagementRepository } from '@/application/engagement';
 import { UpdateSubmitOfferPromptSchema } from '@/validation/schemas/consumer-engagement.schema';
 
 const router = Router();

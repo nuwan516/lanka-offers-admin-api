@@ -4,7 +4,7 @@ import * as path from 'path';
 import https from 'https';
 import { RealPostgresHarness } from '../tests/integration/support/real-postgres-harness';
 import { Offer } from '../src/domain/offers';
-import { ValidationPipeline } from '../src/api/services/validation-pipeline.service';
+import { ValidationPipeline } from '../src/application/validation/validation-pipeline.service';
 import { computeOfferContentHash } from '../src/parsing/normalization/offer-normalizer';
 import {
   createScrapeRun,

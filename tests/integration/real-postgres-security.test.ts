@@ -19,7 +19,7 @@ import * as path from 'path';
 import * as crypto from 'crypto';
 import { RealPostgresHarness } from './support/real-postgres-harness';
 import { sanitizePublicOffer, buildOfferListQuery } from '@/api/offer-query-scope';
-import { exportDryRunArtifacts } from '@/cli/dry-run-exporter';
+import { exportDryRunArtifacts } from '@/application/scrape-run/dry-run-exporter';
 import { Offer, PeriodType, RecurrenceType } from '@/domain/offers';
 
 function mockOffer(id: string, bank = 'sampath'): Offer {

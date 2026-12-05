@@ -1,12 +1,14 @@
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
-import { consumerEngagementRepository } from '@/infrastructure/db/consumer-engagement.repository';
 import { parseBannerPlacement } from '@/domain/consumer-engagement';
 import {
   CreateBannerSchema,
   UpdateBannerSchema,
 } from '@/validation/schemas/consumer-engagement.schema';
-import { uploadEngagementImage } from '@/infrastructure/firebase/storage-upload.service';
+import {
+  consumerEngagementRepository,
+  uploadEngagementImage,
+} from '@/application/engagement';
 import { AppError } from '../middleware/error-handler';
 
 const router = Router();

@@ -13,7 +13,7 @@ jest.mock('child_process', () => ({
   spawn: (...args: unknown[]) => mockSpawn(...args),
 }));
 
-import { JobManager } from '@/api/services/job-manager.service';
+import { JobManager } from '@/application/jobs/job-manager.service';
 
 function fakeChild(pid = 4242) {
   const child = new EventEmitter() as EventEmitter & { pid: number; unref: () => void };

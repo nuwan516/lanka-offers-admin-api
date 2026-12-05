@@ -12,7 +12,7 @@ import { syncApprovedOffer, transitionOffer } from '../../src/infrastructure/db/
 import { detectAndRecordDuplicates, flagOfferAsDuplicate } from '../../src/infrastructure/db/duplicate-repository';
 import type { Offer } from '../../src/domain/offers';
 import { parseHNBDetail } from '../../src/banks/hnb/hnb-parser';
-import { jobManager } from '../../src/api/services/job-manager.service';
+import { jobManager } from '../../src/application/jobs/job-manager.service';
 
 // Mock the global pool to route through our real isolated PostgreSQL instance
 let harness: RealPostgresHarness;

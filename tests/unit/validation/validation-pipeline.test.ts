@@ -1,4 +1,4 @@
-import { ValidationPipeline } from '@/api/services/validation-pipeline.service';
+import { ValidationPipeline } from '@/application/validation/validation-pipeline.service';
 import type { Offer } from '@/domain/offers';
 import { PeriodType, RecurrenceType } from '@/domain/offers';
 import { LlmValidator } from '@/infrastructure/llm/llm-validator';

@@ -305,7 +305,6 @@ export function toFullOfferValidationProposal(
       evidenceIds: primaryEvidenceIds,
     },
     locationScope,
-    locationScope,
     corrections: decision.corrections.map((c) => ({
       fieldPath: c.fieldPath,
       originalValue: c.originalValue ?? null,

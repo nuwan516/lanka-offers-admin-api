@@ -30,7 +30,8 @@ Admin API rewrite expects `db_status`, immutable `raw_offer`, `manual_override`,
 | `006_legacy_cutover_helpers.sql` | Cutover helper views |
 | `007_consumer_engagement.sql` | Banners + submit-offer prompt config (post-cutover safe) |
 
-ETL: `scripts/cutover-legacy-to-rewrite.ts` (do not run against main).
+ETL: the one-shot `scripts/cutover-legacy-to-rewrite.ts` was removed after greenfield cleanup.
+Historical migrations `002`/`006` remain for already-applied branches. Do **not** invent a new ETL against main.
 
 ## Branch rehearsal status (2026-11-26)
 
@@ -47,10 +48,7 @@ ETL: `scripts/cutover-legacy-to-rewrite.ts` (do not run against main).
    npm run migrate
    ```
    Applies `001`–`007`: quarantine legacy → `legacy.*`, create rewrite `public.*`, enum CHECKs, cutover views, consumer engagement tables.
-4. Run ETL:
-   ```bash
-   npx ts-node -r tsconfig-paths/register scripts/cutover-legacy-to-rewrite.ts
-   ```
+4. ~~Run ETL~~ — cutover ETL script removed; `rewrite-cutover` already rehearsed. Fresh ETL needs a new approved script.
 5. Verify (examples):
    ```sql
    SELECT COUNT(*) FROM legacy.offers;
@@ -86,7 +84,7 @@ Do **not** start this until explicitly approved. Code + docs only until then.
 1. **Freeze writers** — disable scrapers/scheduler and any admin publish/merge that writes to main.
 2. **Fresh branch from latest main** — create a new Neon branch (or reset rehearsal) so data matches live legacy.
 3. **Point unpooled URL at the branch** — never at main for migrate/ETL.
-4. **Re-run migrate + ETL** — `npm run migrate` then `scripts/cutover-legacy-to-rewrite.ts`.
+4. **Re-run migrate** — `npm run migrate` on the branch only. ETL script is gone; do not apply rewrite DDL to main without approval.
 5. **Verify counts**
    - `legacy.offers` count ≈ `public.offers` count (expect 1:1 after ETL).
    - `online_with_branches = 0` (ONLINE scope must not have `offer_branches` rows).
@@ -112,7 +110,7 @@ Do **not** treat these as done on Neon until a branch rehearsal confirms them ag
 | 4 | Admin `X-Admin-Token` / `ADMIN_ACCESS_TOKEN` (health + public engagement exempt) | `admin/api`, `admin/dashboard` |
 | 5 | Immutable `raw_offer` (insert-only; rescrape → `pending_candidate`; review snapshots) | `admin/api` |
 
-Deferred should-fix items: see [`docs/audit-followups.md`](../../../docs/audit-followups.md).
+Deferred should-fix items live in issues / git history — do not reintroduce dated status reports under `docs/`.
 
 ## Full-stack branch rehearsal checklist (docs only — do not run against Neon main)
 
@@ -123,5 +121,5 @@ Deferred should-fix items: see [`docs/audit-followups.md`](../../../docs/audit-f
 3. **Migrate + ETL (admin/api only)** — `npm run migrate` then cutover ETL script. Confirm counts / `online_with_branches = 0` / engagement tables (steps above).
 4. **Public API smoke** — list, detail, nearby against rewrite schema; responses must omit `raw_offer`; nearby reflects current DB visibility (no stale cache).
 5. **Web image resolver** — offer cards/detail load relative and absolute HTTPS `image_url` values from the public API without client crashes.
-6. **Admin token guard** — with `ADMIN_ACCESS_TOKEN` set (≥32 chars): unauthenticated mutation/sensitive GET → 403; `GET /api/health`, `GET /api/public/banners`, `GET /api/public/submit-offer-prompt` succeed without token; dashboard sends `X-Admin-Token` from session storage.
+6. **Admin token guard** — with `ADMIN_ACCESS_TOKEN` set (≥32 chars): unauthenticated mutation/sensitive GET → 403; only `GET /api/health` succeeds without token; dashboard sends `X-Admin-Token` from session storage. Consumer banners/prompt live on `backend-api`.
 7. **Leave main untouched** — drop rehearsal branch when done; production switch only after explicit approval.

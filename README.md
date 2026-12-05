@@ -8,19 +8,16 @@ Supported banks (`src/config/banks.ts`): `hnb`, `boc`, `peoples`, `nsb`, `sampat
 
 ```
 src/
-  api/             Express server, routes, middleware; services: job-manager (isolated scraper child
-                   processes), scraper-scheduler (PostgreSQL lease + heartbeat + generation fencing),
-                   duplicate-merge-service
-  banks/           One adapter per bank + base-scraper, fetcher, runner, bank-rules-loader (DB parser rules)
-  parsing/         Period (Sri Lankan date phrases) and normalization / content hashing
-  domain/          Pure logic: lifecycle state machine, effective offer (manual override), 3-way diff,
-                   location scope, merchant canonicalizer, duplicate detector, quality decision
-  geo/             Address and geospatial resolution
-  infrastructure/  db (client, schema.sql, repositories, migrations), browser, http, pdf, cache,
-                   cost-control, concurrency, logger
-  cli/             scrape, import:dryrun, LLM revalidation and other operator commands
-tests/             Jest suites (bank fixtures, domain, CLI isolation, scheduler, real-Postgres via PGlite;
-                   harness: tests/integration/support/real-postgres-harness.ts)
+  api/             Thin Express HTTP: routes, middleware, server boot
+  application/     Orchestration: scrape-run, validation, geo-pipeline, jobs, publication, engagement
+  banks/           One adapter per bank + base-scraper, fetcher, runner, bank-rules-loader
+  parsing/         Period / address / normalization extractors
+  domain/          Pure logic: lifecycle, effective offer, diff, location scope, duplicates, quality
+  geo/             Dual-lock geospatial engine (no HTTP)
+  validation/      Rules + Zod schemas (no orchestration)
+  infrastructure/  db repos, llm, browser, http, firebase, storage, cache, logger
+  cli/             Thin argv → application entrypoints
+tests/             Jest (fixtures, domain, CLI, scheduler, PGlite integration)
 ```
 
 Pipeline: scrape -> normalize -> deterministic validation (optional LLM validation, gated by content hash) -> duplicate detection -> quality decision -> staging -> human review/approval -> publish. Dry-run, staging import, publishing and scheduled execution are separate operations.
@@ -53,7 +50,7 @@ Admin-configurable banners and a traction-gated “submit your offer” prompt. 
 
 - Docs: [`docs/consumer-engagement.md`](docs/consumer-engagement.md)
 - Admin: `GET/POST/PATCH/DELETE /api/banners`, `GET/PATCH /api/submit-offer-prompt`
-- Public: `GET /api/public/banners`, `GET /api/public/submit-offer-prompt`
+- Public consumer reads: `backend-api` only (`GET /api/banners/active`, notifications, device register)
 - Schema: migration `007_consumer_engagement.sql` (also in `schema.sql` for PGlite)
 
 ## Commands
@@ -74,7 +71,7 @@ Admin-configurable banners and a traction-gated “submit your offer” prompt. 
 
 ### Private API access
 
-**Localhost is trusted.** When the peer is loopback (`127.0.0.1` / `::1`), admin routes work without `X-Admin-Token` — Stage 1 is a local control plane on the operator’s machine. Health and the two public engagement GETs stay open for everyone.
+**Localhost is trusted.** When the peer is loopback (`127.0.0.1` / `::1`), admin routes work without `X-Admin-Token` — local control plane on the operator’s machine. Only `GET /api/health` stays open for everyone without a token.
 
 Set `ADMIN_ACCESS_TOKEN` (random secret, ≥32 characters) **only if exposing the API beyond loopback**. Non-local peers then require `X-Admin-Token`. Forwarded IPs do not grant access. Keep the default `127.0.0.1` bind; use an SSH tunnel or HTTPS remotely. Never have a public proxy inject this token for arbitrary callers.
 

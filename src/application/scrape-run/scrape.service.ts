@@ -15,7 +15,7 @@ import { PABCScraper } from '@/banks/pabc/pabc-scraper';
 import { NSBScraper } from '@/banks/nsb/nsb-scraper';
 import { ComBankScraper } from '@/banks/combank/combank-scraper';
 import { LlmValidator } from '@/infrastructure/llm/llm-validator';
-import { ValidationPipeline, ValidationPipelineReport } from '@/api/services/validation-pipeline.service';
+import { ValidationPipeline, ValidationPipelineReport } from '@/application/validation/validation-pipeline.service';
 import { buildReusableLlmValidation } from '@/validation/llm-reuse';
 import { Offer } from '@/domain/offers';
 import type { LlmValidationResult } from '@/domain/validation';
@@ -44,7 +44,7 @@ import {
   shouldRunDuplicateDetection,
 } from '@/infrastructure/db/duplicate-repository';
 import { getDuplicatePolicyConfig } from '@/config/duplicate-policy';
-import { exportDryRunArtifacts } from '@/cli/dry-run-exporter';
+import { exportDryRunArtifacts } from '@/application/scrape-run/dry-run-exporter';
 import { ImageAcquisitionService, getOfferImageSource } from '@/infrastructure/images/image-acquisition.service';
 
 // ─── CLI arg parsing ────────────────────────────────────────────────────────────

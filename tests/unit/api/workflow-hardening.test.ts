@@ -7,7 +7,7 @@ jest.mock('@/infrastructure/db/db-client', () => ({
 }));
 
 import { mergeDuplicateOffers } from '@/infrastructure/db/duplicate-merge.repository';
-import { JobManager } from '@/api/services/job-manager.service';
+import { JobManager } from '@/application/jobs/job-manager.service';
 import {
   saveManualCorrection,
   transitionOffer,

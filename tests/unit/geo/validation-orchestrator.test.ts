@@ -1,4 +1,4 @@
-import { ValidationOrchestrator } from '@/api/services/geo-validation.service';
+import { ValidationOrchestrator } from '@/application/geo-pipeline/geo-pipeline.service';
 import { Offer, PeriodType, RecurrenceType } from '@/domain/offers';
 import { LocationScope } from '@/domain/location-scope';
 

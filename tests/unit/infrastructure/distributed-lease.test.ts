@@ -150,7 +150,7 @@ jest.mock('@/infrastructure/db/db-client', () => ({
   pool: mockPool,
 }));
 
-import { jobManager } from '@/api/services/job-manager.service';
+import { jobManager } from '@/application/jobs/job-manager.service';
 
 describe('Distributed Scraper Leases & Fencing Lifecycle (Batch A)', () => {
   const bank = 'test_bank_fencing';

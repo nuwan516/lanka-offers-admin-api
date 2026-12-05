@@ -13,7 +13,6 @@ import { geoRoutes } from './routes/geo.routes';
 import scheduleRoutes from './routes/schedule.routes';
 import { bannerRoutes } from './routes/banners.routes';
 import { submitOfferPromptRoutes } from './routes/submit-offer-prompt.routes';
-import { publicEngagementRoutes } from './routes/public-engagement.routes';
 import { notificationRoutes } from './routes/notifications.routes';
 
 export function registerAdminRoutes(app: Express): void {
@@ -31,6 +30,5 @@ export function registerAdminRoutes(app: Express): void {
   app.use('/api', scheduleRoutes);
   app.use('/api', bannerRoutes);
   app.use('/api', submitOfferPromptRoutes);
-  app.use('/api', publicEngagementRoutes);
   app.use('/api', notificationRoutes);
 }

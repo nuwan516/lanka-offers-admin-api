@@ -24,7 +24,7 @@ import {
   filterKnownCardTypes,
 } from '@/domain/enums';
 import { deriveQualityGate } from '@/domain/consistency';
-import { ValidationOrchestrator } from '@/api/services/geo-validation.service';
+import { ValidationOrchestrator } from '@/application/geo-pipeline/geo-pipeline.service';
 import { RawValidationData } from '@/domain/validation';
 import { runLlmToolCallingSession, LlmToolSessionConfig } from '@/infrastructure/llm/llm-tool-session';
 

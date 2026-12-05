@@ -30,10 +30,15 @@ describe('private admin API authorization', () => {
     return { next, status, json };
   }
 
-  it.each(['GET', 'HEAD'])('allows public engagement and health %s', method => {
-    for (const path of ['/api/health', '/api/public/banners', '/api/public/submit-offer-prompt']) {
-      expect(check(method, path).next).toHaveBeenCalled();
-    }
+  it.each(['GET', 'HEAD'])('allows health %s without a token', method => {
+    expect(check(method, '/api/health').next).toHaveBeenCalled();
+  });
+
+  it.each(['GET', 'HEAD'])('does not treat legacy public engagement paths as open %s', method => {
+    expect(check(method, '/api/public/banners', { remoteAddress: '203.0.113.10' }).status)
+      .toHaveBeenCalledWith(403);
+    expect(check(method, '/api/public/submit-offer-prompt', { remoteAddress: '203.0.113.10' }).status)
+      .toHaveBeenCalledWith(403);
   });
 
   it.each(['POST', 'PUT', 'PATCH', 'DELETE', 'GET', 'HEAD', 'OPTIONS'])(
@@ -46,17 +51,14 @@ describe('private admin API authorization', () => {
   );
 
   it.each(['POST', 'PUT', 'PATCH', 'DELETE'])(
-    'still requires a token for mutating %s on engagement paths when non-local',
+    'requires a token for mutating %s on admin engagement paths when non-local',
     (method) => {
-      expect(check(method, '/api/public/banners', { remoteAddress: '203.0.113.10' }).status).toHaveBeenCalledWith(403);
-      expect(check(method, '/api/public/submit-offer-prompt', {
-        remoteAddress: '203.0.113.10',
-        supplied: token,
-      }).next).toHaveBeenCalled();
       expect(check(method, '/api/banners', {
         remoteAddress: '203.0.113.10',
         supplied: token,
       }).next).toHaveBeenCalled();
+      expect(check(method, '/api/banners', { remoteAddress: '203.0.113.10' }).status)
+        .toHaveBeenCalledWith(403);
     },
   );
 

@@ -3,7 +3,7 @@ import {
   getSyncPreview,
   syncApprovedOffer,
   bulkSyncApprovedOffers,
-} from '@/infrastructure/db/offer-workflow-repository';
+} from '@/application/publication';
 import { scrapeRunRepository } from '@/infrastructure/db/scrape-run.repository';
 
 const router = Router();

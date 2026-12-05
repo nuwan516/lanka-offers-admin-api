@@ -1,13 +1,15 @@
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
-import { pushNotificationsRepository } from '@/infrastructure/db/push-notifications.repository';
 import {
   CreatePushNotificationSchema,
   UpdatePushNotificationSchema,
 } from '@/validation/schemas/push-notifications.schema';
 import { canSendNotification, type NotificationStatus } from '@/domain/push-notifications';
 import { sendPushNotification } from '@/infrastructure/firebase/fcm-send.service';
-import { uploadEngagementImage } from '@/infrastructure/firebase/storage-upload.service';
+import {
+  pushNotificationsRepository,
+  uploadEngagementImage,
+} from '@/application/engagement';
 import { AppError } from '../middleware/error-handler';
 
 const router = Router();

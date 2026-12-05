@@ -1,5 +1,5 @@
-import { ScraperScheduler, DEFAULT_BANK_SCHEDULES } from '@/api/services/scraper-scheduler.service';
-import { jobManager } from '@/api/services/job-manager.service';
+import { ScraperScheduler, DEFAULT_BANK_SCHEDULES } from '@/application/jobs/scraper-scheduler.service';
+import { jobManager } from '@/application/jobs/job-manager.service';
 
 jest.mock('@/infrastructure/db/db-client', () => ({
   pool: {
@@ -7,7 +7,7 @@ jest.mock('@/infrastructure/db/db-client', () => ({
   },
 }));
 
-jest.mock('@/api/services/job-manager.service', () => ({
+jest.mock('@/application/jobs/job-manager.service', () => ({
   jobManager: {
     getActiveJobs: jest.fn().mockReturnValue([]),
     isBankRunning: jest.fn().mockReturnValue(false),
@@ -162,7 +162,7 @@ describe('ScraperScheduler — Safe Orchestration & Scheduling', () => {
   });
 
   it('correctly calculates Sri Lanka (Asia/Colombo) time for cron triggers (B3)', () => {
-    const { getColomboTime } = require('@/api/services/scraper-scheduler.service');
+    const { getColomboTime } = require('@/application/jobs/scraper-scheduler.service');
 
     // 00:30 UTC is 06:00 AM Colombo (UTC+05:30)
     const utcMorning = new Date('2026-10-18T00:30:00.000Z');

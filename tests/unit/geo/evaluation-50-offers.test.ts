@@ -9,7 +9,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { ValidationOrchestrator } from '@/api/services/geo-validation.service';
+import { ValidationOrchestrator } from '@/application/geo-pipeline/geo-pipeline.service';
 import { LocationScope } from '@/domain/location-scope';
 import { Offer } from '@/domain/offers';
 

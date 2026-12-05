@@ -52,31 +52,29 @@ Or use a manual score (ignore offer counts):
 
 ## Public API (unauthenticated, cacheable)
 
-**Preferred (public consumer API / `backend-api`):**
+Consumer reads are **only** on `backend-api` (not admin-api):
 
 | Method | Path | Returns |
 |---|---|---|
 | `GET` | `/api/banners/active?placement=homepage-hero` | `{ items, total }` — active + in date window, priority ASC |
+| `GET` | `/api/notifications` | recent sent notifications |
+| `POST` | `/api/devices/register` | upsert anonymous FCM token |
+| `GET` | `/api/submit-offer-prompt` | `{ show, title, body, ctaText, ctaUrl, cooldownDays, … }` |
 
-**Still available on admin (backward compatible):**
+Admin-api no longer mounts `/api/public/*` engagement GETs.
 
-| Method | Path | Returns |
-|---|---|---|
-| `GET` | `/api/public/banners?placement=homepage-hero` | `{ items, total }` |
-| `GET` | `/api/public/submit-offer-prompt` | `{ show, title, body, ctaText, ctaUrl, cooldownDays, … }` |
+`Cache-Control` on banner reads: `public, max-age=60, stale-while-revalidate=120` (public API).
 
-`Cache-Control: public, max-age=60, stale-while-revalidate=120`.
+Submit-offer prompt `show` is true only when `enabled` **and** current metric ≥ `threshold`.
+Published count uses `db_status = 'PUBLISHED'` and unexpired (Asia/Colombo).
 
-`show` is true only when `enabled` **and** current metric ≥ `threshold`.
-Published count uses `db_status = 'PUBLISHED'` and unexpired (Asia/Colombo), same as consumer offer lists.
-
-**Banner image upload (admin):** `POST /api/banners/upload-image` (multipart field `image`) → Firebase Storage → `{ imageUrl }`.
+**Banner image upload (admin):** `POST /api/banners/upload-image` (multipart field `image`) → storage → `{ imageUrl }`.
 
 ## Web (Next.js) / mobile (Flutter)
 
-**Banners (preferred):** call public API `GET /api/banners/active`. Postgres is the source of truth (admin CRUD). Firebase Remote Config remains an optional mirror — see [`firebase/README.md`](../../../firebase/README.md).
+**Banners:** call public API `GET /api/banners/active`. Postgres is the source of truth (admin CRUD). Firebase Remote Config remains an optional mirror — see [`firebase/README.md`](../../../firebase/README.md).
 
-**Submit-offer prompt:** keep calling admin `GET /api/public/submit-offer-prompt` when you need server-side published-count gating.
+**Submit-offer prompt:** call public API `GET /api/submit-offer-prompt`. Do not call admin `/api/public/*`.
 
 1. On load, fetch active banners from the public API. Prefer empty UI when `items` is empty.
 2. If `show === true` for submit-offer, present a drawer / bottom sheet. Honor `cooldownDays` with local storage (no accounts).

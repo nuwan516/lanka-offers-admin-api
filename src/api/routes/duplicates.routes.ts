@@ -7,7 +7,7 @@ import {
 } from '@/infrastructure/db/duplicate-repository';
 import type { DuplicateReviewStatus } from '@/domain/duplicate-types';
 import { mergeDuplicateOffers } from '@/infrastructure/db/duplicate-merge.repository';
-import { WorkflowError } from '@/infrastructure/db/offer-workflow-repository';
+import { WorkflowError } from '@/application/publication';
 
 const router = Router();
 

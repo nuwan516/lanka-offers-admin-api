@@ -21,7 +21,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { UnifiedOfferOrchestrator } from '@/api/services/unified-offer-orchestrator.service';
+import { UnifiedOfferOrchestrator } from '@/application/validation/unified-offer-orchestrator.service';
 import { OfferValidator } from '@/validation/offer-validator';
 import { determineLocationScope } from '@/domain/location-scope';
 import { detectUpToSemantics, verifyNumericEvidence } from '@/validation/offer-evidence';

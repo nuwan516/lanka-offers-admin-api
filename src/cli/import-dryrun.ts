@@ -15,8 +15,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
 import type { Offer } from '@/domain/offers';
-import type { ValidationPipelineReport } from '@/api/services/validation-pipeline.service';
-import type { DryRunManifest } from '@/cli/dry-run-exporter';
+import type { ValidationPipelineReport } from '@/application/validation/validation-pipeline.service';
+import type { DryRunManifest } from '@/application/scrape-run/dry-run-exporter';
 import {
   createScrapeRun,
   completeScrapeRun,

@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { getOfferById, listOffersWithCount } from '@/infrastructure/db/offer-repository';
+import { getOfferById, listOffersWithCount } from '@/infrastructure/db/offer-query.repository';
 import {
   getOfferWorkflow,
   getReviewHistory,
@@ -10,7 +10,7 @@ import {
   bulkTransitionOffers,
   WorkflowError,
   reconcileExpiredOffers,
-} from '@/infrastructure/db/offer-workflow-repository';
+} from '@/application/publication';
 import { PUBLIC_LIFECYCLE_STATUSES, type OfferReviewAction } from '@/domain/lifecycle';
 import { buildOfferListQuery, sanitizePublicOffer } from '@/api/offer-query-scope';
 import { computeThreeWayDiff } from '@/domain/offer-diff';
