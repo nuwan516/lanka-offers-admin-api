@@ -1,4 +1,4 @@
-export type EngagementImageFolder = 'banners' | 'notifications';
+export type EngagementImageFolder = 'banners' | 'notifications' | 'merchants' | 'banks';
 
 export interface UploadedImage {
   imageUrl: string;

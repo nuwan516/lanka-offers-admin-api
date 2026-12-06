@@ -1,7 +1,9 @@
 import { pool } from './db-client';
 import type {
   BannerPlacement,
+  BannerType,
   ConsumerBanner,
+  FeaturedMode,
   SubmitOfferPromptConfig,
   SubmitOfferThresholdMetric,
 } from '@/domain/consumer-engagement';
@@ -24,6 +26,11 @@ interface BannerRow {
   priority: number;
   is_active: boolean;
   target_audience: string | null;
+  banner_type: BannerType;
+  badge_text: string | null;
+  featured_mode: FeaturedMode | null;
+  featured_offer_ids: string[] | null;
+  featured_limit: number;
   created_at: Date | string;
   updated_at: Date | string;
 }
@@ -61,6 +68,11 @@ function mapBanner(row: BannerRow): ConsumerBanner {
     priority: row.priority,
     isActive: row.is_active,
     targetAudience: row.target_audience,
+    bannerType: row.banner_type ?? 'PROMOTIONAL',
+    badgeText: row.badge_text,
+    featuredMode: row.featured_mode,
+    featuredOfferIds: row.featured_offer_ids ?? [],
+    featuredLimit: row.featured_limit ?? 5,
     createdAt: toIso(row.created_at) ?? new Date(0).toISOString(),
     updatedAt: toIso(row.updated_at) ?? new Date(0).toISOString(),
   };
@@ -113,11 +125,15 @@ export class ConsumerEngagementRepository {
   }
 
   public async createBanner(input: CreateBannerInput): Promise<ConsumerBanner> {
+    const bannerType = input.bannerType ?? 'PROMOTIONAL';
+    const featuredMode =
+      bannerType === 'FEATURED_OFFERS' ? (input.featuredMode ?? null) : (input.featuredMode ?? null);
     const result = await pool.query<BannerRow>(
       `INSERT INTO consumer_banners (
          title, subtitle, image_url, cta_text, cta_url, placement,
-         active_from, active_to, priority, is_active, target_audience
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+         active_from, active_to, priority, is_active, target_audience,
+         banner_type, badge_text, featured_mode, featured_offer_ids, featured_limit
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::UUID[],$16)
        RETURNING *`,
       [
         input.title,
@@ -131,6 +147,11 @@ export class ConsumerEngagementRepository {
         input.priority ?? 100,
         input.isActive ?? false,
         input.targetAudience ?? null,
+        bannerType,
+        input.badgeText ?? null,
+        featuredMode,
+        input.featuredOfferIds ?? [],
+        input.featuredLimit ?? 5,
       ]
     );
     return mapBanner(result.rows[0]);
@@ -139,18 +160,23 @@ export class ConsumerEngagementRepository {
   public async updateBanner(id: string, input: UpdateBannerInput): Promise<ConsumerBanner | null> {
     const result = await pool.query<BannerRow>(
       `UPDATE consumer_banners SET
-         title           = COALESCE($2, title),
-         subtitle        = CASE WHEN $3::BOOLEAN THEN $4 ELSE subtitle END,
-         image_url       = CASE WHEN $5::BOOLEAN THEN $6 ELSE image_url END,
-         cta_text        = CASE WHEN $7::BOOLEAN THEN $8 ELSE cta_text END,
-         cta_url         = CASE WHEN $9::BOOLEAN THEN $10 ELSE cta_url END,
-         placement       = COALESCE($11, placement),
-         active_from     = CASE WHEN $12::BOOLEAN THEN $13::TIMESTAMPTZ ELSE active_from END,
-         active_to       = CASE WHEN $14::BOOLEAN THEN $15::TIMESTAMPTZ ELSE active_to END,
-         priority        = COALESCE($16, priority),
-         is_active       = COALESCE($17, is_active),
-         target_audience = CASE WHEN $18::BOOLEAN THEN $19 ELSE target_audience END,
-         updated_at      = NOW()
+         title              = COALESCE($2, title),
+         subtitle           = CASE WHEN $3::BOOLEAN THEN $4 ELSE subtitle END,
+         image_url          = CASE WHEN $5::BOOLEAN THEN $6 ELSE image_url END,
+         cta_text           = CASE WHEN $7::BOOLEAN THEN $8 ELSE cta_text END,
+         cta_url            = CASE WHEN $9::BOOLEAN THEN $10 ELSE cta_url END,
+         placement          = COALESCE($11, placement),
+         active_from        = CASE WHEN $12::BOOLEAN THEN $13::TIMESTAMPTZ ELSE active_from END,
+         active_to          = CASE WHEN $14::BOOLEAN THEN $15::TIMESTAMPTZ ELSE active_to END,
+         priority           = COALESCE($16, priority),
+         is_active          = COALESCE($17, is_active),
+         target_audience    = CASE WHEN $18::BOOLEAN THEN $19 ELSE target_audience END,
+         banner_type        = COALESCE($20, banner_type),
+         badge_text         = CASE WHEN $21::BOOLEAN THEN $22 ELSE badge_text END,
+         featured_mode      = CASE WHEN $23::BOOLEAN THEN $24 ELSE featured_mode END,
+         featured_offer_ids = CASE WHEN $25::BOOLEAN THEN $26::UUID[] ELSE featured_offer_ids END,
+         featured_limit     = COALESCE($27, featured_limit),
+         updated_at         = NOW()
        WHERE id = $1
        RETURNING *`,
       [
@@ -173,6 +199,14 @@ export class ConsumerEngagementRepository {
         input.isActive ?? null,
         input.targetAudience !== undefined,
         input.targetAudience ?? null,
+        input.bannerType ?? null,
+        input.badgeText !== undefined,
+        input.badgeText ?? null,
+        input.featuredMode !== undefined,
+        input.featuredMode ?? null,
+        input.featuredOfferIds !== undefined,
+        input.featuredOfferIds ?? [],
+        input.featuredLimit ?? null,
       ]
     );
     return result.rows[0] ? mapBanner(result.rows[0]) : null;

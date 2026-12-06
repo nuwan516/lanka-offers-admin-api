@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import {
   BANNER_PLACEMENTS,
+  BANNER_TYPES,
   DEFAULT_SUBMIT_OFFER_THRESHOLD,
+  FEATURED_MODES,
   SUBMIT_OFFER_THRESHOLD_METRICS,
 } from '@/domain/consumer-engagement';
 
@@ -17,21 +19,48 @@ const optionalImageOrCtaUrl = z
   .optional()
   .transform((v) => (v === '' ? null : v));
 
-export const CreateBannerSchema = z.object({
-  title: z.string().trim().min(1).max(200),
-  subtitle: optionalTrimmed,
-  imageUrl: optionalImageOrCtaUrl,
-  ctaText: optionalTrimmed,
-  ctaUrl: optionalImageOrCtaUrl,
-  placement: z.enum(BANNER_PLACEMENTS),
-  activeFrom: z.string().datetime().nullable().optional(),
-  activeTo: z.string().datetime().nullable().optional(),
-  priority: z.number().int().min(0).max(10_000).optional().default(100),
-  isActive: z.boolean().optional().default(false),
-  targetAudience: optionalTrimmed,
-});
+const uuidList = z
+  .array(z.string().uuid())
+  .max(20)
+  .optional()
+  .default([]);
 
-export type CreateBannerInput = z.infer<typeof CreateBannerSchema>;
+function refineFeaturedBanner<T extends {
+  bannerType?: string;
+  featuredMode?: string | null;
+}>(data: T, ctx: z.RefinementCtx) {
+  if (data.bannerType === 'FEATURED_OFFERS' && (data.featuredMode == null || data.featuredMode === '')) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'featuredMode is required when bannerType is FEATURED_OFFERS',
+      path: ['featuredMode'],
+    });
+  }
+}
+
+export const CreateBannerSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    subtitle: optionalTrimmed,
+    imageUrl: optionalImageOrCtaUrl,
+    ctaText: optionalTrimmed,
+    ctaUrl: optionalImageOrCtaUrl,
+    placement: z.enum(BANNER_PLACEMENTS),
+    activeFrom: z.string().datetime().nullable().optional(),
+    activeTo: z.string().datetime().nullable().optional(),
+    priority: z.number().int().min(0).max(10_000).optional().default(100),
+    isActive: z.boolean().optional().default(false),
+    targetAudience: optionalTrimmed,
+    bannerType: z.enum(BANNER_TYPES).optional().default('PROMOTIONAL'),
+    badgeText: optionalTrimmed,
+    featuredMode: z.enum(FEATURED_MODES).nullable().optional(),
+    featuredOfferIds: uuidList,
+    featuredLimit: z.number().int().min(1).max(5).optional().default(5),
+  })
+  .superRefine(refineFeaturedBanner);
+
+/** Input shape (defaults applied in repository / after safeParse). */
+export type CreateBannerInput = z.input<typeof CreateBannerSchema>;
 
 /**
  * Explicit optional fields — avoid CreateBannerSchema.partial() inheriting .default()
@@ -47,19 +76,26 @@ const patchNullableUrl = z.preprocess(
   z.union([z.string().trim().max(2000), z.null()]).optional()
 );
 
-export const UpdateBannerSchema = z.object({
-  title: z.string().trim().min(1).max(200).optional(),
-  subtitle: patchNullableString,
-  imageUrl: patchNullableUrl,
-  ctaText: patchNullableString,
-  ctaUrl: patchNullableUrl,
-  placement: z.enum(BANNER_PLACEMENTS).optional(),
-  activeFrom: z.string().datetime().nullable().optional(),
-  activeTo: z.string().datetime().nullable().optional(),
-  priority: z.number().int().min(0).max(10_000).optional(),
-  isActive: z.boolean().optional(),
-  targetAudience: patchNullableString,
-});
+export const UpdateBannerSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200).optional(),
+    subtitle: patchNullableString,
+    imageUrl: patchNullableUrl,
+    ctaText: patchNullableString,
+    ctaUrl: patchNullableUrl,
+    placement: z.enum(BANNER_PLACEMENTS).optional(),
+    activeFrom: z.string().datetime().nullable().optional(),
+    activeTo: z.string().datetime().nullable().optional(),
+    priority: z.number().int().min(0).max(10_000).optional(),
+    isActive: z.boolean().optional(),
+    targetAudience: patchNullableString,
+    bannerType: z.enum(BANNER_TYPES).optional(),
+    badgeText: patchNullableString,
+    featuredMode: z.enum(FEATURED_MODES).nullable().optional(),
+    featuredOfferIds: z.array(z.string().uuid()).max(20).optional(),
+    featuredLimit: z.number().int().min(1).max(5).optional(),
+  })
+  .superRefine(refineFeaturedBanner);
 
 export type UpdateBannerInput = z.infer<typeof UpdateBannerSchema>;
 

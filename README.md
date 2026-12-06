@@ -55,7 +55,8 @@ Admin-configurable banners, site effects, and a traction-gated “submit your of
 - Docs: [`docs/consumer-engagement.md`](docs/consumer-engagement.md)
 - Admin: `GET/POST/PATCH/DELETE /api/banners`, `GET/PATCH /api/submit-offer-prompt`, site-effects admin routes
 - Public consumer reads: `backend-api` only (`GET /api/banners/active`, `GET /api/site-effects`, notifications, device register)
-- Schema: migration `007_consumer_engagement.sql` (also in `schema.sql` for PGlite)
+- Schema: migration `007_consumer_engagement.sql`; hero types in `011_hero_banner_types.sql` (`PROMOTIONAL` | `FEATURED_OFFERS`, featured mode/limit/offer ids, `badge_text`)
+- Merchants: migration `010_merchants.sql` — first-class shop/brand entities (not banks); see [`docs/merchants.md`](docs/merchants.md)
 
 ## Commands
 

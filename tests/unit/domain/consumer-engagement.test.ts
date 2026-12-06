@@ -108,6 +108,11 @@ describe('toPublicBanner', () => {
       priority: 10,
       isActive: true,
       targetAudience: null,
+      bannerType: 'PROMOTIONAL',
+      badgeText: 'Up to 50% OFF',
+      featuredMode: null,
+      featuredOfferIds: [],
+      featuredLimit: 5,
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-02T00:00:00.000Z',
     };
@@ -121,6 +126,10 @@ describe('toPublicBanner', () => {
       placement: 'homepage-hero',
       priority: 10,
       targetAudience: null,
+      bannerType: 'PROMOTIONAL',
+      badgeText: 'Up to 50% OFF',
+      featuredMode: null,
+      featuredLimit: 5,
     });
   });
 });

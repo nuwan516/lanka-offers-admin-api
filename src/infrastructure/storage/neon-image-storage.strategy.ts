@@ -54,7 +54,7 @@ export class NeonImageStorageStrategy implements EngagementImageStorageStrategy 
   public async upload(input: UploadEngagementImageInput): Promise<UploadedImage> {
     const objectKey = `${input.folder}/${randomUUID()}.${extensionFromMime(input.contentType)}`;
     const bucket =
-      input.folder === 'banners' ? this.bannersBucket : this.notificationsBucket;
+      input.folder === 'notifications' ? this.notificationsBucket : this.bannersBucket;
 
     await this.client.send(
       new PutObjectCommand({

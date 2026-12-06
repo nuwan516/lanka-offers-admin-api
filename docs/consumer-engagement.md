@@ -11,9 +11,18 @@ Base: admin API (port 3002 by default).
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/banners` | List banners (`?placement=&includeInactive=false`) |
-| `POST` | `/api/banners` | Create (defaults `isActive: false`) |
+| `POST` | `/api/banners` | Create (defaults `isActive: false`, `bannerType: PROMOTIONAL`) |
 | `PATCH` | `/api/banners/:id` | Update fields |
 | `DELETE` | `/api/banners/:id` | Delete |
+
+Banner types (homepage hero carousel):
+
+| `bannerType` | Behaviour |
+|---|---|
+| `PROMOTIONAL` | Image + title/subtitle/CTA (optional `badgeText`) |
+| `FEATURED_OFFERS` | Requires `featuredMode`: `MANUAL` (ordered `featuredOfferIds`), `HIGHEST_DISCOUNT`, or `RECENTLY_PUBLISHED`. Public API resolves up to `featuredLimit` (1–5) published unexpired offers. |
+
+Display order = `priority` ASC. Optional `activeFrom` / `activeTo` for seasonal windows.
 | `GET` | `/api/submit-offer-prompt` | Read config + current published count |
 | `PATCH` | `/api/submit-offer-prompt` | Update config |
 
@@ -56,7 +65,7 @@ Consumer reads are **only** on `backend-api` (not admin-api):
 
 | Method | Path | Returns |
 |---|---|---|
-| `GET` | `/api/banners/active?placement=homepage-hero` | `{ items, total }` — active + in date window, priority ASC |
+| `GET` | `/api/banners/active?placement=homepage-hero` | `{ items, total }` — active + in date window, priority ASC; FEATURED_OFFERS include resolved `offers[]` |
 | `GET` | `/api/notifications` | recent sent notifications |
 | `POST` | `/api/devices/register` | upsert anonymous FCM token |
 | `GET` | `/api/submit-offer-prompt` | `{ show, title, body, ctaText, ctaUrl, cooldownDays, … }` |

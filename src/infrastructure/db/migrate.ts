@@ -25,6 +25,8 @@ const MIGRATION_FILES = [
   '007_consumer_engagement.sql',
   '008_push_notifications.sql',
   '009_site_effects.sql',
+  '010_merchants.sql',
+  '011_hero_banner_types.sql',
 ] as const;
 
 export async function applyNumberedMigrations(pool: Pool): Promise<string[]> {
