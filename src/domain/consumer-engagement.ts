@@ -142,7 +142,8 @@ export function evaluateSubmitOfferPrompt(
     title: config.title,
     body: config.body,
     ctaText: config.ctaText,
-    ctaUrl: config.ctaUrl,
+    // Feedback is collected in-app; never send consumers to Play Store.
+    ctaUrl: '',
     cooldownDays: config.cooldownDays,
     thresholdMetric: config.thresholdMetric,
     threshold: config.threshold,

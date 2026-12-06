@@ -15,6 +15,7 @@ import { bannerRoutes } from './routes/banners.routes';
 import { submitOfferPromptRoutes } from './routes/submit-offer-prompt.routes';
 import { siteEffectsRoutes } from './routes/site-effects.routes';
 import { notificationRoutes } from './routes/notifications.routes';
+import { feedbackRoutes } from './routes/feedback.routes';
 import { merchantRoutes } from './routes/merchants.routes';
 
 export function registerAdminRoutes(app: Express): void {
@@ -35,4 +36,5 @@ export function registerAdminRoutes(app: Express): void {
   app.use('/api', submitOfferPromptRoutes);
   app.use('/api', siteEffectsRoutes);
   app.use('/api', notificationRoutes);
+  app.use('/api', feedbackRoutes);
 }

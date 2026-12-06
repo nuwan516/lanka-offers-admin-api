@@ -52,7 +52,8 @@ describe('evaluateSubmitOfferPrompt', () => {
     );
     expect(result.show).toBe(true);
     expect(result.title).toBe('Promote your offer with us');
-    expect(result.ctaUrl).toBe('https://example.com/submit');
+    // Feedback is always in-app; Play Store / external CTA URLs are cleared.
+    expect(result.ctaUrl).toBe('');
     expect(result.cooldownDays).toBe(14);
   });
 

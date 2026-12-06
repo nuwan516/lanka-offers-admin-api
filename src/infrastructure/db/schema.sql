@@ -512,6 +512,21 @@ INSERT INTO submit_offer_prompt_config (id)
 VALUES ('default')
 ON CONFLICT (id) DO NOTHING;
 
+-- ── In-app customer feedback (vote drawer questionnaire) ─────────────────────
+-- Numbered migration: 012_consumer_feedback.sql
+CREATE TABLE IF NOT EXISTS consumer_feedback_responses (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  answers     JSONB NOT NULL,
+  source      TEXT,
+  locale      TEXT,
+  user_agent  TEXT,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT consumer_feedback_answers_object CHECK (jsonb_typeof(answers) = 'object')
+);
+
+CREATE INDEX IF NOT EXISTS idx_consumer_feedback_created
+  ON consumer_feedback_responses (created_at DESC);
+
 -- ── Push notifications + anonymous device tokens (privacy-first) ─────────────
 -- Numbered migration: 008_push_notifications.sql
 CREATE TABLE IF NOT EXISTS push_notifications (
