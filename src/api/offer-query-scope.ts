@@ -8,6 +8,7 @@ export type AdminOfferView =
   | 'new'
   | 'changed'
   | 'staged'
+  | 'ready_to_sync'
   | 'low_confidence'
   | 'validation_failed'
   | 'geo_issues'
@@ -80,10 +81,13 @@ function applyAdminView(
     case 'new':
       return { ...input, changeStatus: 'NEW' };
     case 'changed':
-      // Staged updates OR change_status CHANGED (awaiting review).
+      // Actionable review only — exclude already-approved / rejected staged rows.
       return { ...input, changeStatus: 'CHANGED_OR_PENDING' };
     case 'staged':
-      return { ...input, hasPendingCandidate: true };
+      // Pending candidates still awaiting operator review (not approved-for-sync).
+      return { ...input, changeStatus: 'CHANGED_OR_PENDING' };
+    case 'ready_to_sync':
+      return { ...input, changeStatus: 'READY_TO_SYNC' };
     case 'low_confidence':
       return { ...input, maxLlmScore: 70 };
     case 'validation_failed':
@@ -144,7 +148,30 @@ export function buildOfferListQuery(rawInput: OfferListQueryInput): OfferListQue
     }
 
     if (input.changeStatus === 'CHANGED_OR_PENDING') {
-      conditions.push(`(pending_candidate IS NOT NULL OR change_status = 'CHANGED')`);
+      // Real review work: staged candidates not yet APPROVED/REJECTED, or
+      // unpublished rows still marked CHANGED. Do not include sticky
+      // pending_lifecycle_status=APPROVED (those belong in Sync queue).
+      conditions.push(`(
+        (
+          pending_candidate IS NOT NULL
+          AND COALESCE(pending_lifecycle_status, 'REVIEW_REQUIRED')
+            IN ('REVIEW_REQUIRED', 'DISCOVERED', 'VALIDATED')
+        )
+        OR (
+          pending_candidate IS NULL
+          AND change_status = 'CHANGED'
+          AND db_status IN ('REVIEW_REQUIRED', 'DISCOVERED', 'VALIDATED')
+        )
+      )`);
+    } else if (input.changeStatus === 'READY_TO_SYNC') {
+      conditions.push(`(
+        db_status = 'APPROVED'
+        OR (
+          db_status = 'PUBLISHED'
+          AND pending_candidate IS NOT NULL
+          AND pending_lifecycle_status = 'APPROVED'
+        )
+      )`);
     } else if (input.changeStatus) {
       conditions.push(`change_status = $${i++}`);
       params.push(input.changeStatus);

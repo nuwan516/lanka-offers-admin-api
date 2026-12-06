@@ -100,7 +100,7 @@ describe('transitionOffer', () => {
     expect(updateSql).not.toContain('db_status');
   });
 
-  it('REJECT on a staged candidate rejects only the pending update, leaving the published offer live', async () => {
+  it('REJECT on a staged candidate clears pending and leaves the published offer live', async () => {
     const row = makeRow({ db_status: 'PUBLISHED', pending_candidate: makeOffer(), pending_lifecycle_status: 'APPROVED' });
     mockClient.query.mockResolvedValueOnce({ rows: [row] });
     mockClient.query.mockResolvedValueOnce({ rows: [] });
@@ -110,8 +110,9 @@ describe('transitionOffer', () => {
 
     expect(result.toStatus).toBe('REJECTED');
     const updateSql = mockClient.query.mock.calls[1][0] as string;
-    expect(updateSql).toContain('pending_lifecycle_status');
-    expect(updateSql).not.toContain('db_status');
+    expect(updateSql).toContain('pending_candidate = NULL');
+    expect(updateSql).toContain(`change_status = 'UNCHANGED'`);
+    expect(updateSql).not.toContain('db_status =');
   });
 
   it('PUBLISH on an approved staged candidate delegates to the same merge+validate logic as sync, not a bare status flip', async () => {

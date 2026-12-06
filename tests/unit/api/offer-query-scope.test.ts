@@ -76,14 +76,24 @@ describe('buildOfferListQuery — public API safety (Step 3/19)', () => {
     expect(q.params.some(p => String(p).includes('dining'))).toBe(true);
   });
 
-  it('admin view=staged filters pending_candidate only', () => {
+  it('admin view=staged filters actionable pending candidates only', () => {
     const q = buildOfferListQuery({ scope: 'admin', view: 'staged' });
     expect(q.whereSql).toContain('pending_candidate IS NOT NULL');
+    expect(q.whereSql).toContain('REVIEW_REQUIRED');
+    expect(q.whereSql).not.toMatch(/pending_lifecycle_status = 'APPROVED'/);
   });
 
-  it('admin view=changed includes staged or change_status CHANGED', () => {
+  it('admin view=changed excludes already-approved staged candidates', () => {
     const q = buildOfferListQuery({ scope: 'admin', view: 'changed' });
-    expect(q.whereSql).toContain(`pending_candidate IS NOT NULL OR change_status = 'CHANGED'`);
+    expect(q.whereSql).toContain('pending_candidate IS NOT NULL');
+    expect(q.whereSql).toContain('REVIEW_REQUIRED');
+    expect(q.whereSql).toContain(`change_status = 'CHANGED'`);
+  });
+
+  it('admin view=ready_to_sync includes APPROVED and staged-APPROVED', () => {
+    const q = buildOfferListQuery({ scope: 'admin', view: 'ready_to_sync' });
+    expect(q.whereSql).toContain(`db_status = 'APPROVED'`);
+    expect(q.whereSql).toContain(`pending_lifecycle_status = 'APPROVED'`);
   });
 
   it('admin view=low_confidence includes unscored and score < 70', () => {

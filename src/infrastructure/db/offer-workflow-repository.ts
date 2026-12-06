@@ -332,7 +332,20 @@ export async function transitionOffer(
       return { id: offerId, fromStatus: from, toStatus: 'PUBLISHED' };
     }
 
-    if (isStaged) {
+    if (isStaged && action === 'REJECT') {
+      // Discard the staged update; keep the live published row. Leaving
+      // pending_candidate with REJECTED status flooded the review queue.
+      await client.query(
+        `UPDATE offers SET
+           pending_candidate = NULL,
+           pending_lifecycle_status = NULL,
+           pending_change_status = NULL,
+           change_status = 'UNCHANGED',
+           updated_at = NOW()
+         WHERE id = $1`,
+        [offerId],
+      );
+    } else if (isStaged) {
       await client.query(`UPDATE offers SET pending_lifecycle_status = $2, updated_at = NOW() WHERE id = $1`, [
         offerId,
         to,
@@ -510,7 +523,7 @@ async function syncOneOfferWithClient(
        discount_percentage = $7, valid_from = $8, valid_to = $9, card_eligibility = $10,
        geo_locations = $11::jsonb,
        content_hash = COALESCE(pending_candidate->>'contentHash', content_hash),
-       db_status = 'PUBLISHED', change_status = COALESCE(pending_change_status, change_status),
+       db_status = 'PUBLISHED', change_status = 'UNCHANGED',
        canonical_merchant = $12, location_scope = $13, description = $14, terms = $15,
        min_spend = $16, max_discount = $17, max_bill_value = $18, installment_plans = $19,
        recurrence = $20, booking_required = $21, booking_phone = $22, pdf_terms_url = $23,
