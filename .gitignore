@@ -56,6 +56,7 @@ playwright-report/
 *_dryrun*.json
 *_trace.json
 **/evaluation-report.json
+scripts/_seed_*
 Untitled
 untitled*
 

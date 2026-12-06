@@ -15,9 +15,11 @@ import { bannerRoutes } from './routes/banners.routes';
 import { submitOfferPromptRoutes } from './routes/submit-offer-prompt.routes';
 import { siteEffectsRoutes } from './routes/site-effects.routes';
 import { notificationRoutes } from './routes/notifications.routes';
+import { merchantRoutes } from './routes/merchants.routes';
 
 export function registerAdminRoutes(app: Express): void {
   app.use('/api', healthRoutes);
+  app.use('/api', merchantRoutes);
   app.use('/api', offerRoutes);
   app.use('/api', duplicateRoutes);
   app.use('/api', syncRoutes);

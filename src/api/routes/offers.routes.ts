@@ -15,7 +15,6 @@ import { PUBLIC_LIFECYCLE_STATUSES, type OfferReviewAction } from '@/domain/life
 import { buildOfferListQuery, sanitizePublicOffer } from '@/api/offer-query-scope';
 import { computeThreeWayDiff } from '@/domain/offer-diff';
 import { getDuplicateCandidatesForOffer } from '@/infrastructure/db/duplicate-repository';
-import { statsRepository } from '@/infrastructure/db/stats.repository';
 import { validationRepository } from '@/infrastructure/db/validation.repository';
 import { directLifecyclePatchError } from '@/domain/publication/lifecycle-patch-policy';
 
@@ -54,10 +53,8 @@ router.get('/offers', async (req: Request, res: Response) => {
   res.json({ items, total, limit: lim, offset: off });
 });
 
-router.get('/merchants', async (_req: Request, res: Response) => {
-  const items = await statsRepository.getMerchants(100);
-  res.json({ items });
-});
+// Legacy aggregated merchant overview moved to GET /api/merchant-overview
+// (see merchants.routes.ts). Entity CRUD lives under /api/merchants.
 
 // Registered before /offers/:id so "bulk-transition" is not captured as an id.
 router.post('/offers/bulk-transition', async (req: Request, res: Response) => {

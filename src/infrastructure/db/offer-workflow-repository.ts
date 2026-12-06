@@ -19,6 +19,7 @@ import { resolveCanonicalMerchant } from '@/domain/merchant-canonicalizer';
 import { determineLocationScope } from '@/domain/location-scope';
 import { type FencingToken, assertActiveLease } from './offer-repository';
 import { syncOfferBranches } from './offer-branches';
+import { merchantRepository } from './merchant.repository';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -498,6 +499,10 @@ async function syncOneOfferWithClient(
     imageUrl: imageUrl,
   };
 
+  const merchantId =
+    (await merchantRepository.resolveMerchantIdForName(cols.canonicalMerchant)) ??
+    (await merchantRepository.resolveMerchantIdForName(effective.merchant?.name ?? null));
+
   // Publish normalized fields while keeping insert-time evidence unchanged.
   await client.query(
     `UPDATE offers SET
@@ -519,6 +524,7 @@ async function syncOneOfferWithClient(
        image_content_hash = COALESCE($27, image_content_hash),
        image_mime_type = COALESCE($28, image_mime_type),
        image_size_bytes = COALESCE($29, image_size_bytes),
+       merchant_id = COALESCE($30::uuid, merchant_id),
        pending_candidate = NULL, pending_lifecycle_status = NULL, pending_change_status = NULL,
        published_at = NOW(), updated_at = NOW()
      WHERE id = $1`,
@@ -536,6 +542,7 @@ async function syncOneOfferWithClient(
       img?.contentHash ?? null,
       img?.mimeType ?? null,
       img?.sizeBytes ?? null,
+      merchantId,
     ]
   );
 

@@ -13,6 +13,17 @@ export const BANNER_PLACEMENTS = [
 
 export type BannerPlacement = (typeof BANNER_PLACEMENTS)[number];
 
+/** Homepage hero slide kinds — extend later without a new table. */
+export const BANNER_TYPES = ['PROMOTIONAL', 'FEATURED_OFFERS'] as const;
+export type BannerType = (typeof BANNER_TYPES)[number];
+
+/** How FEATURED_OFFERS banners pick offers at public read time. */
+export const FEATURED_MODES = ['MANUAL', 'HIGHEST_DISCOUNT', 'RECENTLY_PUBLISHED'] as const;
+export type FeaturedMode = (typeof FEATURED_MODES)[number];
+
+/** Cap carousel expansion (promo + featured offer slides). */
+export const MAX_HERO_SLIDES = 5;
+
 /** Shared query/path placement parser for admin + public routes. */
 export function parseBannerPlacement(
   raw: unknown
@@ -52,6 +63,11 @@ export interface ConsumerBanner {
   priority: number;
   isActive: boolean;
   targetAudience: string | null;
+  bannerType: BannerType;
+  badgeText: string | null;
+  featuredMode: FeaturedMode | null;
+  featuredOfferIds: string[];
+  featuredLimit: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -67,6 +83,10 @@ export interface PublicBanner {
   placement: BannerPlacement;
   priority: number;
   targetAudience: string | null;
+  bannerType: BannerType;
+  badgeText: string | null;
+  featuredMode: FeaturedMode | null;
+  featuredLimit: number;
 }
 
 export interface SubmitOfferPromptConfig {
@@ -141,5 +161,9 @@ export function toPublicBanner(banner: ConsumerBanner): PublicBanner {
     placement: banner.placement,
     priority: banner.priority,
     targetAudience: banner.targetAudience,
+    bannerType: banner.bannerType,
+    badgeText: banner.badgeText,
+    featuredMode: banner.featuredMode,
+    featuredLimit: banner.featuredLimit,
   };
 }

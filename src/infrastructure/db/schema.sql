@@ -447,6 +447,12 @@ CREATE TABLE IF NOT EXISTS consumer_banners (
   priority         INTEGER NOT NULL DEFAULT 100,
   is_active        BOOLEAN NOT NULL DEFAULT FALSE,
   target_audience  TEXT,
+  -- Hero carousel: PROMOTIONAL image/CTA or FEATURED_OFFERS resolved at read time
+  banner_type      TEXT NOT NULL DEFAULT 'PROMOTIONAL',
+  badge_text       TEXT,
+  featured_mode    TEXT,
+  featured_offer_ids UUID[] NOT NULL DEFAULT '{}',
+  featured_limit   INTEGER NOT NULL DEFAULT 5,
   created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT consumer_banners_placement_check CHECK (
@@ -461,6 +467,19 @@ CREATE TABLE IF NOT EXISTS consumer_banners (
   CONSTRAINT consumer_banners_priority_check CHECK (priority >= 0),
   CONSTRAINT consumer_banners_window_check CHECK (
     active_from IS NULL OR active_to IS NULL OR active_from <= active_to
+  ),
+  CONSTRAINT consumer_banners_banner_type_check CHECK (
+    banner_type IN ('PROMOTIONAL', 'FEATURED_OFFERS')
+  ),
+  CONSTRAINT consumer_banners_featured_mode_check CHECK (
+    featured_mode IS NULL
+    OR featured_mode IN ('MANUAL', 'HIGHEST_DISCOUNT', 'RECENTLY_PUBLISHED')
+  ),
+  CONSTRAINT consumer_banners_featured_limit_check CHECK (
+    featured_limit BETWEEN 1 AND 5
+  ),
+  CONSTRAINT consumer_banners_featured_requires_mode_check CHECK (
+    banner_type <> 'FEATURED_OFFERS' OR featured_mode IS NOT NULL
   )
 );
 CREATE INDEX IF NOT EXISTS idx_consumer_banners_public
@@ -585,4 +604,60 @@ CREATE TABLE IF NOT EXISTS site_effects_config (
 INSERT INTO site_effects_config (id)
 VALUES ('default')
 ON CONFLICT (id) DO NOTHING;
+
+-- ── Merchants (shop/brand entities) + bank logo metadata ─────────────────────
+-- Numbered migration: 010_merchants.sql
+CREATE TABLE IF NOT EXISTS merchants (
+  id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  slug               TEXT NOT NULL,
+  display_name       TEXT NOT NULL,
+  status             TEXT NOT NULL DEFAULT 'DRAFT',
+  logo_url           TEXT,
+  logo_storage_key   TEXT,
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT merchants_slug_unique UNIQUE (slug),
+  CONSTRAINT merchants_status_check CHECK (
+    status IN ('DRAFT', 'ACTIVE', 'HIDDEN', 'MERGED')
+  )
+);
+CREATE INDEX IF NOT EXISTS idx_merchants_status ON merchants (status);
+CREATE INDEX IF NOT EXISTS idx_merchants_display_name ON merchants (display_name);
+
+CREATE TABLE IF NOT EXISTS merchant_aliases (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  merchant_id   UUID NOT NULL REFERENCES merchants (id) ON DELETE CASCADE,
+  alias         TEXT NOT NULL,
+  source        TEXT NOT NULL DEFAULT 'MANUAL',
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT merchant_aliases_alias_unique UNIQUE (alias),
+  CONSTRAINT merchant_aliases_source_check CHECK (
+    source IN ('CATALOG', 'SCRAPE', 'MANUAL', 'USER_CLAIM')
+  )
+);
+CREATE INDEX IF NOT EXISTS idx_merchant_aliases_merchant ON merchant_aliases (merchant_id);
+
+CREATE TABLE IF NOT EXISTS banks (
+  code               TEXT PRIMARY KEY,
+  name               TEXT NOT NULL,
+  logo_url           TEXT,
+  logo_storage_key   TEXT,
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+INSERT INTO banks (code, name) VALUES
+  ('hnb', 'Hatton National Bank'),
+  ('boc', 'Bank of Ceylon'),
+  ('peoples', 'People''s Bank'),
+  ('nsb', 'National Savings Bank'),
+  ('sampath', 'Sampath Bank'),
+  ('seylan', 'Seylan Bank'),
+  ('ndb', 'NDB Bank'),
+  ('dfcc', 'DFCC Bank'),
+  ('pabc', 'Pan Asia Bank'),
+  ('combank', 'Commercial Bank of Ceylon')
+ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name, updated_at = NOW();
+
+ALTER TABLE offers ADD COLUMN IF NOT EXISTS merchant_id UUID REFERENCES merchants (id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS idx_offers_merchant_id ON offers (merchant_id);
 

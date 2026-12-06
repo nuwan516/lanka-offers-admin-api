@@ -24,6 +24,26 @@ describe('consumer engagement schemas', () => {
     });
     expect(parsed.isActive).toBe(false);
     expect(parsed.priority).toBe(100);
+    expect(parsed.bannerType).toBe('PROMOTIONAL');
+  });
+
+  it('requires featuredMode for FEATURED_OFFERS', () => {
+    expect(
+      CreateBannerSchema.safeParse({
+        title: 'Top deals',
+        placement: 'homepage-hero',
+        bannerType: 'FEATURED_OFFERS',
+      }).success
+    ).toBe(false);
+    const ok = CreateBannerSchema.parse({
+      title: 'Top deals',
+      placement: 'homepage-hero',
+      bannerType: 'FEATURED_OFFERS',
+      featuredMode: 'HIGHEST_DISCOUNT',
+      featuredLimit: 3,
+    });
+    expect(ok.featuredMode).toBe('HIGHEST_DISCOUNT');
+    expect(ok.featuredLimit).toBe(3);
   });
 
   it('rejects unknown placements', () => {

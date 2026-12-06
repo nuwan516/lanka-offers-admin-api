@@ -17,4 +17,8 @@ Living operator and engineering docs for this repository. One-off audit dumps be
 | [notifications.md](./notifications.md) | Device registration / notification admin surface |
 | [cutover-neon.md](./cutover-neon.md) | Neon cutover / branch notes |
 
+### Merchants (Phase 1)
+
+See [merchants.md](./merchants.md). Migration `010_merchants.sql`; seed via `scripts/seed-merchants-and-bank-logos.ts`.
+
 Start with the root [README](../README.md) for setup and commands.
