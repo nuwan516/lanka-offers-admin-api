@@ -71,8 +71,8 @@ export function parseHNBDetail(
         rawOffer: detailResponse as unknown as Record<string, unknown>,
     };
 
-    // 2. Offer details
-    const offer = extractOfferDetails(plainText, title, ruleContext);
+    // 2. Offer details (plain text + HTML list items for terms)
+    const offer = extractOfferDetails(plainText, title, ruleContext, content);
 
     // 3. Validity periods — prefer the labeled Period: block so installment
     // copy ("3 & 6 months") and T&C deadline sentences don't drown the engine.
@@ -174,10 +174,67 @@ function extractMerchant(plainText: string, title: string): Merchant {
     };
 }
 
-function extractOfferDetails(plainText: string, title?: string, context?: Record<string, unknown>): OfferDetails {
-    // Offer text usually after "Offer:" or just the first meaningful paragraph
+function extractLabeledBlock(plainText: string, label: RegExp, stop: RegExp): string | null {
+    const match = plainText.match(label);
+    if (!match || match.index == null) return null;
+    const start = match.index + match[0].length;
+    const rest = plainText.slice(start);
+    const stopMatch = rest.match(stop);
+    const body = (stopMatch ? rest.slice(0, stopMatch.index) : rest).trim();
+    return body.length > 0 ? body : null;
+}
+
+function splitTermLines(block: string | null): string[] {
+    if (!block) return [];
+    return block
+        .split(/(?:\r?\n|•|●|;)+/)
+        .map((line) => line.replace(/^[\s\-*]+/, '').trim())
+        .filter((line) => line.length > 2);
+}
+
+function extractListItemsAfterHeading(html: string, heading: RegExp): string[] {
+    const headingMatch = html.match(heading);
+    if (!headingMatch || headingMatch.index == null) return [];
+    const after = html.slice(headingMatch.index + headingMatch[0].length);
+    const ulMatch = after.match(/<ul\b[^>]*>([\s\S]*?)<\/ul>/i);
+    if (!ulMatch) return [];
+    return [...ulMatch[1].matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)]
+        .map((m) => stripHtml(m[1]).trim())
+        .filter((line) => line.length > 2);
+}
+
+function extractOfferDetails(
+    plainText: string,
+    title?: string,
+    context?: Record<string, unknown>,
+    html?: string,
+): OfferDetails {
+    // Offer text usually after "Offer:" — keep short offer copy for description.
     const offerMatch = plainText.match(/Offer:\s*(.+?)(?=\s*(?:Period|Eligibility|Contact|Location|Special|General|$))/is);
-    const description = offerMatch ? offerMatch[1].trim() : plainText;
+    const offerLine = offerMatch ? offerMatch[1].trim() : null;
+    const locationLine = extractLabeledBlock(
+        plainText,
+        /Locations?\s*:\s*/i,
+        /\s*(?:Special\s+Terms|General\s+Terms|Additional|Contact|$)/i,
+    );
+    const eligibilityLine = extractLabeledBlock(
+        plainText,
+        /Eligibility\s*:\s*/i,
+        /\s*(?:Locations?|Contact|Special\s+Terms|General\s+Terms|$)/i,
+    );
+    const periodLine = extractLabeledBlock(
+        plainText,
+        /Period\s*:\s*/i,
+        /\s*(?:Eligibility|Locations?|Contact|Special\s+Terms|General\s+Terms|$)/i,
+    );
+
+    const descriptionParts = [
+        offerLine,
+        periodLine ? `Period: ${periodLine}` : null,
+        eligibilityLine ? `Eligibility: ${eligibilityLine}` : null,
+        locationLine ? `Location: ${locationLine}` : null,
+    ].filter(Boolean) as string[];
+    const description = descriptionParts.length > 0 ? descriptionParts.join('\n') : plainText;
 
     const discountRaw = applyRegexRule('hnb', 'discount_pct', plainText, /(\d+(?:\.\d+)?)\s*%/, context);
     const discountPercentage = discountRaw ? parseFloat(discountRaw) : null;
@@ -194,9 +251,32 @@ function extractOfferDetails(plainText: string, title?: string, context?: Record
     if (/subject to availability/i.test(plainText)) restrictions.push('Subject to availability');
     if (isUpTo) restrictions.push('Discount is "up to" the stated percentage, may vary by item/venue');
 
-    // Special & general terms extracted simply (could be improved)
-    const specialConditions: string[] = [];
-    const generalTerms: string[] = [];
+    const specialFromHtml = html
+        ? extractListItemsAfterHeading(html, /Special\s+Terms(?:\s+and\s+Conditions)?/i)
+        : [];
+    const generalFromHtml = html
+        ? extractListItemsAfterHeading(html, /General\s+Terms(?:\s+and\s+Conditions)?/i)
+        : [];
+    const specialConditions =
+        specialFromHtml.length > 0
+            ? specialFromHtml
+            : splitTermLines(
+                  extractLabeledBlock(
+                      plainText,
+                      /Special\s+Terms(?:\s+and\s+Conditions)?\s*:\s*/i,
+                      /\s*(?:General\s+Terms|Additional\s+Terms|$)/i,
+                  ),
+              );
+    const generalTerms =
+        generalFromHtml.length > 0
+            ? generalFromHtml
+            : splitTermLines(
+                  extractLabeledBlock(
+                      plainText,
+                      /General\s+Terms(?:\s+and\s+Conditions)?\s*:\s*/i,
+                      /\s*(?:Additional\s+Terms|$)/i,
+                  ),
+              );
 
     return {
         description,
@@ -294,32 +374,56 @@ function extractInstallmentPlans(plainText: string): InstallmentPlan[] {
     return plans;
 }
 
+/** Venus thumbs are relative paths under the HNB assets CDN (not www.hnb.lk SPA). */
+const HNB_ASSETS_BASE = 'https://assets.hnb.lk/atdi/';
+
+function encodeHnbAssetPath(pathPart: string): string {
+    return pathPart
+        .replace(/^\/+/, '')
+        .split('/')
+        .map((segment) => encodeURIComponent(decodeURIComponent(segment)))
+        .join('/');
+}
+
+export function absolutizeHnbImageUrl(raw: string): string {
+    const trimmed = raw.trim();
+    if (!trimmed) return trimmed;
+    if (trimmed.startsWith('//')) return `https:${trimmed}`;
+    // Mis-absolutized SPA host → rewrite to the real assets CDN.
+    const spaMerchant = trimmed.match(/^https?:\/\/(?:www\.)?hnb\.lk\/(?:atdi\/)?(.+)$/i);
+    if (spaMerchant) return `${HNB_ASSETS_BASE}${encodeHnbAssetPath(spaMerchant[1])}`;
+    const assetsPath = trimmed.match(/^https?:\/\/assets\.hnb\.lk\/atdi\/(.+)$/i);
+    if (assetsPath) return `${HNB_ASSETS_BASE}${encodeHnbAssetPath(assetsPath[1])}`;
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    return `${HNB_ASSETS_BASE}${encodeHnbAssetPath(trimmed)}`;
+}
+
 function extractImages(html: string, thumb?: string): { logo: ImageInfo | null; gallery: ImageInfo[]; images: ImageInfo[] } {
     const images: ImageInfo[] = [];
-    
-    // Add thumbnail as the logo if available
+
     let logo: ImageInfo | null = null;
     if (thumb) {
-        // Handle relative URLs for thumbnails
-        const thumbUrl = thumb.startsWith('http') ? thumb : `https://www.hnb.lk/${thumb.replace(/^\/+/, '')}`;
+        const thumbUrl = absolutizeHnbImageUrl(thumb);
         logo = { url: thumbUrl, alt: 'thumbnail', type: 'logo' };
         images.push(logo);
     }
 
-    // simple regex to find img tags
-    const imgRegex = /<img[^>]+src=["']([^"']+)["'][^>]*alt=["']([^"']*)["']/gi;
-    let match;
-    while ((match = imgRegex.exec(html)) !== null) {
-        let url = match[1];
-        if (url.startsWith('//')) url = 'https:' + url;
-        images.push({ url, alt: match[2], type: 'gallery' });
+    // Match <img> regardless of attribute order.
+    const imgRegex = /<img\b[^>]*>/gi;
+    let tag: RegExpExecArray | null;
+    while ((tag = imgRegex.exec(html)) !== null) {
+        const src = tag[0].match(/\bsrc=["']([^"']+)["']/i)?.[1];
+        if (!src) continue;
+        const alt = tag[0].match(/\balt=["']([^"']*)["']/i)?.[1] ?? '';
+        const url = absolutizeHnbImageUrl(src);
+        if (logo && url === logo.url) continue;
+        images.push({ url, alt, type: 'gallery' });
     }
-    
-    // If no explicit thumb, use the first gallery image as logo
+
     if (!logo && images.length > 0) {
         logo = { ...images[0], type: 'logo' as const };
     }
-    
+
     return { logo, gallery: images.filter(i => i.type !== 'logo'), images };
 }
 

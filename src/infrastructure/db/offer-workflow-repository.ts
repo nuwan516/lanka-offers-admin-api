@@ -463,7 +463,13 @@ async function syncOneOfferWithClient(
   const merchantPhone = effective.merchant?.phone?.[0] ?? null;
   const imageUrl = effective.images?.images?.[0]?.url ?? effective.images?.logo?.url ?? null;
   const validity = effective.validityPeriods?.[0];
-  const termsText = (effective.offer as any)?.terms ?? (effective.offer?.generalTerms?.length ? effective.offer.generalTerms.join('\n') : null);
+  const termsParts = [
+    ...((effective.offer?.specialConditions ?? []).filter(Boolean)),
+    ...((effective.offer?.generalTerms ?? []).filter(Boolean)),
+  ];
+  const termsText =
+    (effective.offer as { terms?: string | null } | undefined)?.terms?.trim() ||
+    (termsParts.length > 0 ? termsParts.join('\n') : null);
 
   // Persist already-resolved coords only — never invent for ONLINE / NATIONWIDE /
   // SELECTED_OUTLETS / UNRESOLVED. syncOfferBranches enforces the same rule.

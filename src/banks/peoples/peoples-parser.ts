@@ -63,14 +63,13 @@ export function parsePeoplesOffer(raw: PeoplesRawOffer): Offer | null {
   const merchantName = stripHtml(listing.merchantName || detail?.title || '').trim();
   if (!merchantName) return null;
 
-  const title = stripHtml(detail?.title || listing.shortDescription || merchantName).trim();
+  const rawTitle = stripHtml(detail?.title || listing.shortDescription || merchantName).trim();
   const terms = [...(detail?.terms ?? []), ...(detail?.pdfTerms ?? [])].filter(Boolean);
   const description = stripHtml([listing.discount, listing.shortDescription, terms.join('\n')].filter(Boolean).join('\n'));
   const validityRaw = listing.validityRaw || detail?.validityText || '';
   const location = detail?.location || null;
   const addressText = [location, description, terms.join('\n')].filter(Boolean).join('\n');
   const addresses = addressEngine.extract(addressText, merchantName);
-  const image = buildImage(detail?.imageUrl || listing.imageUrl, title);
 
   const ruleContext = {
     bank: 'peoples',
@@ -81,11 +80,25 @@ export function parsePeoplesOffer(raw: PeoplesRawOffer): Offer | null {
 
   const transactionRange = extractTransactionRange(description, detail, ruleContext);
   const cardText = `${description} ${listing._cardType ?? ''}`;
-  const isUpTo = /\b(?:up\s*-?\s*to|upto)\s+\d+%/i.test(listing.discount || '') || /\b(?:up\s*-?\s*to|upto)\s+\d+%/i.test(description) || /\b(?:up\s*-?\s*to|upto)\s+\d+%/i.test(title);
+  const isUpTo = /\b(?:up\s*-?\s*to|upto)\s+\d+%/i.test(listing.discount || '') || /\b(?:up\s*-?\s*to|upto)\s+\d+%/i.test(description) || /\b(?:up\s*-?\s*to|upto)\s+\d+%/i.test(rawTitle);
   const discountRaw = applyRegexRule('peoples', 'discount_pct', listing.discount || description, /(\d+(?:\.\d+)?)\s*%/, ruleContext);
+  const discountPercentage = discountRaw ? parseFloat(discountRaw) : null;
+  const cardTypes = [
+    ...(applyKeywordRule('peoples', 'card_types', cardText, /credit/i, ruleContext) ? ['Credit Card'] : []),
+    ...(/debit/i.test(cardText) ? ['Debit Card'] : []),
+  ];
+  const title = buildPeoplesDisplayTitle({
+    rawTitle,
+    merchantName,
+    discountPercentage,
+    discountLabel: listing.discount,
+    cardTypes,
+    shortDescription: listing.shortDescription,
+  });
+  const image = buildImage(detail?.imageUrl || listing.imageUrl, title);
   const offer: OfferDetails = {
     description,
-    discountPercentage: discountRaw ? parseFloat(discountRaw) : null,
+    discountPercentage,
     applicableCards: extractCardTypes(cardText),
     bookingRequired: applyKeywordRule('peoples', 'booking_required', description, /booking|reservation|prior appointment/i, ruleContext),
     restrictions: [
@@ -109,18 +122,24 @@ export function parsePeoplesOffer(raw: PeoplesRawOffer): Offer | null {
   const cardEligibility: CardEligibility = {
     includedCards: [],
     excludedCards: extractExcludedCards(description),
-    cardTypes: [
-      ...(applyKeywordRule('peoples', 'card_types', cardText, /credit/i, ruleContext) ? ['Credit Card'] : []),
-      ...(/debit/i.test(cardText) ? ['Debit Card'] : []),
-    ],
+    cardTypes,
     networks: extractNetworks(description),
     restrictions: [],
   };
 
+  // Include card type in identity so credit/debit list pages don't collide, then
+  // mint `-2` suffixes for the same merchant under different scrape naming.
   const sourceId = sourceIdFromUrl(listing.detailPageUrl);
+  const cardSlug = cardTypes.includes('Debit Card') && !cardTypes.includes('Credit Card')
+    ? 'debit'
+    : cardTypes.includes('Credit Card') && !cardTypes.includes('Debit Card')
+      ? 'credit'
+      : cardTypes.length
+        ? 'cards'
+        : null;
   const uniqueId = stableOfferId({
     source: 'peoples',
-    sourceId,
+    sourceId: sourceId ? (cardSlug ? `${sourceId}-${cardSlug}` : sourceId) : null,
     sourceUrl: listing.detailPageUrl,
     merchantName,
     title,
@@ -148,6 +167,51 @@ export function parsePeoplesOffer(raw: PeoplesRawOffer): Offer | null {
     contentHash: stableHash(['peoples', merchantName, title, description, validityRaw], 64),
     rawHtml: [listing.rawListHtml, detail?.rawDetailHtml].filter(Boolean).join('\n\n') || undefined,
   };
+}
+
+/** Peoples list pages often put meal-plan crumbs like "(BB, HB & FB)" in the title slot. */
+export function buildPeoplesDisplayTitle(input: {
+  rawTitle: string;
+  merchantName: string;
+  discountPercentage: number | null;
+  discountLabel?: string | null;
+  cardTypes: string[];
+  shortDescription?: string | null;
+}): string {
+  const merchant = normalizeWhitespace(input.merchantName);
+  const raw = normalizeWhitespace(input.rawTitle);
+  const short = normalizeWhitespace(input.shortDescription);
+  const junk =
+    !raw ||
+    raw.length < 8 ||
+    /^\([^)]*\)$/.test(raw) ||
+    /^maximum bill value/i.test(raw) ||
+    (merchant && raw.toLowerCase() === merchant.toLowerCase());
+
+  const discountBit =
+    input.discountPercentage != null
+      ? `${input.discountPercentage}% off`
+      : normalizeWhitespace(input.discountLabel).replace(/\s+/g, ' ') || null;
+
+  const cardBit =
+    input.cardTypes.length === 1
+      ? input.cardTypes[0].replace(/ Card$/i, '')
+      : null;
+
+  if (!junk && raw.toLowerCase().includes(merchant.toLowerCase().slice(0, Math.min(12, merchant.length)))) {
+    return cardBit && !new RegExp(cardBit, 'i').test(raw) ? `${raw} (${cardBit})` : raw;
+  }
+
+  const base = discountBit ? `${discountBit} at ${merchant}` : merchant || raw || short;
+  if (short && junk && short !== raw && !/^\([^)]*\)$/.test(short) && short.length > 3) {
+    const withShort = `${base} — ${short}`;
+    return cardBit ? `${withShort} (${cardBit})` : withShort;
+  }
+  return cardBit ? `${base} (${cardBit})` : base;
+}
+
+function normalizeWhitespace(value: string | null | undefined): string {
+  return (value ?? '').replace(/\s+/g, ' ').trim();
 }
 
 function buildImage(url: string | null | undefined, alt: string): ImageInfo | null {

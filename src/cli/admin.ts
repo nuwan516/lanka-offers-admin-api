@@ -25,7 +25,10 @@ import 'dotenv/config';
 import * as fs from 'fs';
 import * as path from 'path';
 import { pool, closePool } from '@/infrastructure/db/db-client';
-import { reconcileExpiredOffers } from '@/infrastructure/db/offer-workflow-repository';
+import {
+  bulkSyncApprovedOffers,
+  reconcileExpiredOffers,
+} from '@/infrastructure/db/offer-workflow-repository';
 import { statsRepository } from '@/infrastructure/db/stats.repository';
 
 // ─── ANSI Styling Helpers ───────────────────────────────────────────────────
@@ -203,10 +206,11 @@ async function handleSync(publish: boolean): Promise<void> {
     SELECT id, unique_id, bank, title, merchant_name, updated_at
     FROM offers
     WHERE db_status = 'APPROVED'
+       OR (db_status = 'PUBLISHED' AND pending_candidate IS NOT NULL AND pending_lifecycle_status = 'APPROVED')
     ORDER BY updated_at DESC
   `);
 
-  console.log(`Offers approved for staging sync: ${BOLD}${pending.rows.length}${RESET}\n`);
+  console.log(`Offers eligible for staging sync: ${BOLD}${pending.rows.length}${RESET}\n`);
 
   if (pending.rows.length === 0) {
     console.log(`  ${GREEN}✓ No offers pending sync. All approved offers are already published.${RESET}`);
@@ -221,14 +225,11 @@ async function handleSync(publish: boolean): Promise<void> {
   }
 
   if (publish) {
-    console.log(`\n${YELLOW}Publishing ${pending.rows.length} approved offers to production...${RESET}`);
-    const res = await pool.query(`
-      UPDATE offers
-      SET db_status = 'PUBLISHED', updated_at = NOW()
-      WHERE db_status = 'APPROVED'
-      RETURNING id
-    `);
-    console.log(`  ${GREEN}✓ Successfully published ${res.rowCount} offers! They are now live on the public API & mobile app.${RESET}`);
+    console.log(`\n${YELLOW}Publishing via bulkSyncApprovedOffers (wires images + normalized fields)...${RESET}`);
+    const summary = await bulkSyncApprovedOffers('cli-admin-sync');
+    console.log(
+      `  ${GREEN}✓ Sync complete: published=${summary.published} updated=${summary.updated} unchanged=${summary.unchanged} failed=${summary.failed}${RESET}`,
+    );
   } else {
     console.log(`\n${DIM}To publish these offers to consumer visibility, run:${RESET}`);
     console.log(`  ${CYAN}npm run admin sync -- --publish${RESET}\n`);
