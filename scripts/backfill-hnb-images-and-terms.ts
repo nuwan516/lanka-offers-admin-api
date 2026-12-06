@@ -127,6 +127,9 @@ async function main(): Promise<void> {
     let nextLocation = row.merchant_location;
     let nextImageUrl = row.image_url;
     let nextCardEligibility: unknown = undefined;
+    let nextInstallmentPlans: unknown = undefined;
+    let nextValidFrom: string | null | undefined = undefined;
+    let nextValidTo: string | null | undefined = undefined;
 
     if (content) {
       const parsed = parseHNBDetail(
@@ -150,6 +153,15 @@ async function main(): Promise<void> {
         nextLocation = parsed.merchant.location || nextLocation;
         nextImageUrl = parsed.images.logo?.url || parsed.images.images[0]?.url || nextImageUrl;
         nextCardEligibility = parsed.cardEligibility;
+        if (parsed.installmentPlans?.length) {
+          nextInstallmentPlans = parsed.installmentPlans;
+        }
+        // Never persist parser placeholder dates (used when Venus from/to are missing).
+        const validity = parsed.validityPeriods?.[0];
+        const parsedFrom = validity?.validFrom ?? null;
+        const parsedTo = validity?.validTo ?? null;
+        if (parsedFrom && parsedFrom !== '2020-01-01') nextValidFrom = parsedFrom;
+        if (parsedTo && parsedTo !== '2099-12-31') nextValidTo = parsedTo;
       }
     } else if (nextImageUrl) {
       nextImageUrl = absolutizeHnbImageUrl(nextImageUrl);
@@ -177,7 +189,19 @@ async function main(): Promise<void> {
     const termsChanged = (nextTerms || '') !== (row.terms || '');
     const descChanged = (nextDescription || '') !== (row.description || '');
     const locChanged = (nextLocation || '') !== (row.merchant_location || '');
-    if (!imageChanged && !termsChanged && !descChanged && !locChanged && !verifiedPatch) continue;
+    const plansChanged = nextInstallmentPlans != null;
+    const datesChanged = nextValidFrom != null || nextValidTo != null;
+    if (
+      !imageChanged &&
+      !termsChanged &&
+      !descChanged &&
+      !locChanged &&
+      !plansChanged &&
+      !datesChanged &&
+      !verifiedPatch
+    ) {
+      continue;
+    }
 
     const rewrittenRaw = rewriteImageJson(raw) as Record<string, unknown>;
     if (verifiedPatch) Object.assign(rewrittenRaw, verifiedPatch);
@@ -189,15 +213,18 @@ async function main(): Promise<void> {
          terms = COALESCE($4, terms),
          merchant_location = COALESCE($5, merchant_location),
          card_eligibility = COALESCE($6::jsonb, card_eligibility),
-         image_storage_key = COALESCE($7, image_storage_key),
-         image_source_url = COALESCE($8, image_source_url),
-         image_content_hash = COALESCE($9, image_content_hash),
-         image_mime_type = COALESCE($10, image_mime_type),
-         image_size_bytes = COALESCE($11, image_size_bytes),
-         raw_offer = $12::jsonb,
+         installment_plans = COALESCE($7::jsonb, installment_plans),
+         valid_from = COALESCE($8::date, valid_from),
+         valid_to = COALESCE($9::date, valid_to),
+         image_storage_key = COALESCE($10, image_storage_key),
+         image_source_url = COALESCE($11, image_source_url),
+         image_content_hash = COALESCE($12, image_content_hash),
+         image_mime_type = COALESCE($13, image_mime_type),
+         image_size_bytes = COALESCE($14, image_size_bytes),
+         raw_offer = $15::jsonb,
          pending_candidate = CASE
            WHEN pending_candidate IS NULL THEN pending_candidate
-           ELSE $13::jsonb
+           ELSE $16::jsonb
          END,
          updated_at = NOW()
        WHERE id = $1`,
@@ -208,6 +235,9 @@ async function main(): Promise<void> {
         nextTerms,
         nextLocation,
         nextCardEligibility ? JSON.stringify(nextCardEligibility) : null,
+        nextInstallmentPlans ? JSON.stringify(nextInstallmentPlans) : null,
+        nextValidFrom ?? null,
+        nextValidTo ?? null,
         verifiedPatch && (verifiedPatch.verifiedImage as { storageKey?: string } | undefined)?.storageKey
           ? (verifiedPatch.verifiedImage as { storageKey: string }).storageKey
           : null,

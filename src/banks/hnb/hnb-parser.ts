@@ -153,9 +153,15 @@ function extractMerchant(plainText: string, title: string): Merchant {
     const website = extractWebsite(plainText);
 
     let location: string | null = null;
-    const locMatch = plainText.match(/Locations?\s*:\s*([^\n]+?)(?=\s*(?:Special|General|Additional|$))/i);
+    const locMatch = plainText.match(
+        /Locations?\s*:\s*([^\n]+?)(?=\s*(?:Website|Special|General|HNB\s+INSTALLMENT|Additional|Contact|$))/i,
+    );
     if (locMatch) {
-        location = locMatch[1].trim().replace(/^[\s\u200B\uFEFF]+|[\s\u200B\uFEFF]+$/g, '');
+        location = locMatch[1]
+            .trim()
+            .replace(/^[\s\u200B\uFEFF]+|[\s\u200B\uFEFF]+$/g, '')
+            .replace(/\s*Website\s*:.*$/i, '')
+            .trim();
     } else if (addresses.length > 0) {
         const addrCandidate = addresses[0].split(',')[0].trim();
         if (addrCandidate.toLowerCase() !== name.toLowerCase() && addrCandidate.toLowerCase() !== title.toLowerCase()) {
@@ -192,6 +198,28 @@ function splitTermLines(block: string | null): string[] {
         .filter((line) => line.length > 2);
 }
 
+/** Split long HNB installment prose so Eg. / IMPORTANT become separate bullets. */
+export function splitProseTerms(block: string | null): string[] {
+    if (!block) return [];
+    const cleaned = block
+        .replace(/^HNB\s+INSTALLMENT\s+PROMOTION\s+TERMS(?:\s+AND\s+CONDITIONS)?\s*:?\s*/i, '')
+        .trim();
+    if (!cleaned) return [];
+    return cleaned
+        .split(/(?=\bIMPORTANT\b)|(?=Eg\.)|(?=\bNOTE\b)/i)
+        .flatMap((chunk) => {
+            const trimmed = chunk.replace(/^[\s\-–—]+/, '').trim();
+            if (!trimmed) return [];
+            // Keep Eg./IMPORTANT blocks intact; only sentence-split the rest.
+            // Do not use \b after "Eg." — "." is non-word, so \b fails before a space.
+            if (/^(?:Eg\.|IMPORTANT\b|NOTE\b)/i.test(trimmed)) return [trimmed];
+            return trimmed
+                .split(/(?<=\.)\s+(?=[A-Z])/)
+                .map((line) => line.trim())
+                .filter((line) => line.length > 8);
+        });
+}
+
 function extractListItemsAfterHeading(html: string, heading: RegExp): string[] {
     const headingMatch = html.match(heading);
     if (!headingMatch || headingMatch.index == null) return [];
@@ -209,32 +237,23 @@ function extractOfferDetails(
     context?: Record<string, unknown>,
     html?: string,
 ): OfferDetails {
-    // Offer text usually after "Offer:" — keep short offer copy for description.
-    const offerMatch = plainText.match(/Offer:\s*(.+?)(?=\s*(?:Period|Eligibility|Contact|Location|Special|General|$))/is);
-    const offerLine = offerMatch ? offerMatch[1].trim() : null;
-    const locationLine = extractLabeledBlock(
-        plainText,
-        /Locations?\s*:\s*/i,
-        /\s*(?:Special\s+Terms|General\s+Terms|Additional|Contact|$)/i,
+    // Offer text only — never dump Period/Eligibility/Installment prose into description.
+    const offerMatch = plainText.match(
+        /Offer:\s*(.+?)(?=\s*(?:Period|Eligibility|Contact|Location|Website|Special|General|HNB\s+INSTALLMENT|$))/is,
     );
+    const offerLine = offerMatch ? offerMatch[1].trim() : null;
+    const description =
+        offerLine ||
+        plainText
+            .split(/\s*(?:Period|Eligibility|Locations?|Website|Special\s+Terms|General\s+Terms|HNB\s+INSTALLMENT)\s*:/i)[0]
+            ?.trim() ||
+        plainText.slice(0, 280).trim();
+
     const eligibilityLine = extractLabeledBlock(
         plainText,
         /Eligibility\s*:\s*/i,
-        /\s*(?:Locations?|Contact|Special\s+Terms|General\s+Terms|$)/i,
+        /\s*(?:Locations?|Website|Contact|Special\s+Terms|General\s+Terms|HNB\s+INSTALLMENT|$)/i,
     );
-    const periodLine = extractLabeledBlock(
-        plainText,
-        /Period\s*:\s*/i,
-        /\s*(?:Eligibility|Locations?|Contact|Special\s+Terms|General\s+Terms|$)/i,
-    );
-
-    const descriptionParts = [
-        offerLine,
-        periodLine ? `Period: ${periodLine}` : null,
-        eligibilityLine ? `Eligibility: ${eligibilityLine}` : null,
-        locationLine ? `Location: ${locationLine}` : null,
-    ].filter(Boolean) as string[];
-    const description = descriptionParts.length > 0 ? descriptionParts.join('\n') : plainText;
 
     const discountRaw = applyRegexRule('hnb', 'discount_pct', plainText, /(\d+(?:\.\d+)?)\s*%/, context);
     const discountPercentage = discountRaw ? parseFloat(discountRaw) : null;
@@ -250,6 +269,9 @@ function extractOfferDetails(
     if (/cannot be combined/i.test(plainText)) restrictions.push('Cannot be combined with other offers');
     if (/subject to availability/i.test(plainText)) restrictions.push('Subject to availability');
     if (isUpTo) restrictions.push('Discount is "up to" the stated percentage, may vary by item/venue');
+    if (eligibilityLine && /\(except/i.test(eligibilityLine)) {
+        restrictions.push(eligibilityLine);
+    }
 
     const specialFromHtml = html
         ? extractListItemsAfterHeading(html, /Special\s+Terms(?:\s+and\s+Conditions)?/i)
@@ -264,19 +286,27 @@ function extractOfferDetails(
                   extractLabeledBlock(
                       plainText,
                       /Special\s+Terms(?:\s+and\s+Conditions)?\s*:\s*/i,
-                      /\s*(?:General\s+Terms|Additional\s+Terms|$)/i,
+                      /\s*(?:General\s+Terms|Additional\s+Terms|HNB\s+INSTALLMENT|$)/i,
                   ),
               );
-    const generalTerms =
+    const generalFromLabel =
         generalFromHtml.length > 0
             ? generalFromHtml
             : splitTermLines(
                   extractLabeledBlock(
                       plainText,
                       /General\s+Terms(?:\s+and\s+Conditions)?\s*:\s*/i,
-                      /\s*(?:Additional\s+Terms|$)/i,
+                      /\s*(?:Additional\s+Terms|HNB\s+INSTALLMENT|$)/i,
                   ),
               );
+    const installmentTerms = splitProseTerms(
+        extractLabeledBlock(
+            plainText,
+            /HNB\s+INSTALLMENT\s+PROMOTION\s+TERMS(?:\s+AND\s+CONDITIONS)?\s*:?\s*/i,
+            /$/i,
+        ),
+    );
+    const generalTerms = [...generalFromLabel, ...installmentTerms];
 
     return {
         description,
@@ -365,11 +395,18 @@ function extractTransactionRange(plainText: string, context?: Record<string, unk
 
 function extractInstallmentPlans(plainText: string): InstallmentPlan[] {
     const plans: InstallmentPlan[] = [];
-    const match = plainText.match(/(\d+(?:\.\d+)?)\s*%\s+(\d+(?:\s*,\s*\d+)*(?:\s*&\s*\d+)?)\s*months/i);
+    const match = plainText.match(
+        /(\d+(?:\.\d+)?)\s*%\s*(?:\+\s*)?(\d+(?:\s*,\s*\d+)*(?:\s*(?:&|and)\s*\d+)?)\s*months/i,
+    );
     if (match) {
         const interest = parseFloat(match[1]);
-        const months = match[2].replace(/&/g, ',').split(',').map(m => parseInt(m, 10));
-        months.forEach(m => plans.push({ months: m, interestRate: interest, type: 'installment' }));
+        const months = match[2]
+            .replace(/&/g, ',')
+            .replace(/\band\b/gi, ',')
+            .split(',')
+            .map((m) => parseInt(m.trim(), 10))
+            .filter((n) => Number.isFinite(n) && n >= 1 && n <= 60);
+        months.forEach((m) => plans.push({ months: m, interestRate: interest, type: 'installment' }));
     }
     return plans;
 }
@@ -448,8 +485,10 @@ function extractEmails(plainText: string): string[] {
 }
 
 function extractWebsite(plainText: string): string | null {
-    const match = plainText.match(/(?:Website|Web)\s*:\s*(https?:\/\/[^\s]+)/i);
-    return match ? match[1] : null;
+    const match = plainText.match(/(?:Website|Web)\s*:\s*((?:https?:\/\/)?(?:www\.)?[^\s<]+)/i);
+    if (!match) return null;
+    const raw = match[1].replace(/[.,;)]+$/, '');
+    return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
 }
 
 function parseAmount(str: string): number | null {
