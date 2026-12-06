@@ -18,8 +18,11 @@ describe('classify()', () => {
   // ── SINGLE ────────────────────────────────────────────────────────────────
 
   describe('SINGLE', () => {
-    it('returns SINGLE when addresses[] has exactly one entry', () => {
-      const result = classify({ ...base(), addresses: ['Colombo 03, Sri Lanka'] });
+    it('returns SINGLE when addresses[] has exactly one street-style entry', () => {
+      const result = classify({
+        ...base(),
+        addresses: ['35 D.R. Wijewardena Mawatha, Colombo 10, Sri Lanka'],
+      });
       expect(result.type).toBe(LocationType.SINGLE);
       expect(result.addresses).toHaveLength(1);
     });
@@ -66,14 +69,14 @@ describe('classify()', () => {
       expect(result.addresses).toContain('Kandy, Sri Lanka');
     });
 
-    it('returns SINGLE when address is a recognized town like Wadduwa or Habaraduwa', () => {
+    it('routes merchant + recognized town (Habaraduwa) to Places Text Search', () => {
       const result = classify({
         ...base(),
         merchantName: 'KK Beach',
         addresses: ['Habaraduwa, Sri Lanka'],
       });
-      expect(result.type).toBe(LocationType.SINGLE);
-      expect(result.addresses[0]).toBe('Habaraduwa, Sri Lanka');
+      expect(result.type).toBe(LocationType.CHAIN);
+      expect(result.chainQuery).toBe('KK Beach, Habaraduwa, Sri Lanka');
     });
   });
 

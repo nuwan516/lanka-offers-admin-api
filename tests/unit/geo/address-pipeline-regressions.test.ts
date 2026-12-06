@@ -130,13 +130,24 @@ describe('Address Pipeline Regressions (Classifier, Adapters, Location Scope)', 
       expect(res.chainQuery).toBe('The Blue Water Hotel, Wadduwa, Sri Lanka');
     });
 
-    it('treats known cities ("Mirissa") as SINGLE geocoding queries', () => {
+    it('routes merchant + known city ("Mirissa") to Places, not city-centroid geocoding', () => {
+      // Bare-city Geocoding pins are rejected as false precision; Places finds the shop.
       const res = classify(mockLocData({
         merchantName: 'Surf Camp',
         addresses: ['Mirissa, Sri Lanka'],
       }));
-      expect(res.type).toBe(LocationType.SINGLE);
-      expect(res.addresses).toEqual(['Mirissa, Sri Lanka']);
+      expect(res.type).toBe(LocationType.CHAIN);
+      expect(res.chainQuery).toBe('Surf Camp, Mirissa, Sri Lanka');
+      expect(res.chainResultLimit).toBe(3);
+    });
+
+    it('routes HNB-style city-only location (Nilantha Designers + Galle) to Places', () => {
+      const res = classify(mockLocData({
+        merchantName: 'Nilantha Designers',
+        addresses: ['Galle'],
+      }));
+      expect(res.type).toBe(LocationType.CHAIN);
+      expect(res.chainQuery).toBe('Nilantha Designers, Galle');
     });
 
     it('treats street addresses as SINGLE geocoding queries', () => {

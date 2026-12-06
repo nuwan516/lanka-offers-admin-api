@@ -187,7 +187,26 @@ export function classify(locData: LocationData): LocationClassification {
     // Geocoding API only returns the country centroid — Places Text Search
     // is the API that resolves business names.
     if (isVenueNameQuery(addresses[0])) {
-      return { type: LocationType.CHAIN, addresses: [], chainQuery: buildChainQuery(name, addresses[0]), chainResultLimit: 3, merchantForSearch: name };
+      return {
+        type: LocationType.CHAIN,
+        addresses: [],
+        chainQuery: buildChainQuery(name, addresses[0]),
+        chainResultLimit: 3,
+        merchantForSearch: name,
+      };
+    }
+    // City-only + concrete merchant ("Nilantha Designers" + "Galle"):
+    // Geocoding would return the city centroid and confirmation correctly
+    // rejects that false-precision pin. Places with "Merchant, City" finds
+    // the shop (e.g. 139 Main Street, Galle) — same path as Google Maps.
+    if (name && isKnownCityOnlyAddress(addresses[0])) {
+      return {
+        type: LocationType.CHAIN,
+        addresses: [],
+        chainQuery: buildChainQuery(name, addresses[0]),
+        chainResultLimit: 3,
+        merchantForSearch: name,
+      };
     }
     return { type: LocationType.SINGLE, addresses, chainQuery: null, merchantForSearch: name };
   }
@@ -199,7 +218,22 @@ export function classify(locData: LocationData): LocationClassification {
   const builtAddr = buildAddress({ merchantName: name, city, location, address });
   if (builtAddr) {
     if (isVenueNameQuery(builtAddr)) {
-      return { type: LocationType.CHAIN, addresses: [], chainQuery: buildChainQuery(name, builtAddr), chainResultLimit: 3, merchantForSearch: name };
+      return {
+        type: LocationType.CHAIN,
+        addresses: [],
+        chainQuery: buildChainQuery(name, builtAddr),
+        chainResultLimit: 3,
+        merchantForSearch: name,
+      };
+    }
+    if (name && isKnownCityOnlyAddress(builtAddr)) {
+      return {
+        type: LocationType.CHAIN,
+        addresses: [],
+        chainQuery: buildChainQuery(name, builtAddr),
+        chainResultLimit: 3,
+        merchantForSearch: name,
+      };
     }
     return { type: LocationType.SINGLE, addresses: [builtAddr], chainQuery: null, merchantForSearch: name };
   }
@@ -216,8 +250,18 @@ function isVenueNameQuery(addr: string): boolean {
   const withoutCountry = addr.replace(/,\s*Sri\s+Lanka\s*$/i, '').trim();
   if (/\d/.test(withoutCountry)) return false; // street number / district number
   if (/\b(?:road|street|lane|place|avenue|mawatha|junction|rd|st|floor)\b/i.test(withoutCountry)) return false;
-  const parts = withoutCountry.split(',').map((p) => p.trim().toLowerCase());
-  // "Wadduwa" or "Dehiwala, Mount Lavinia" style — every part is a known city
-  if (parts.length > 0 && parts.every((p) => SRI_LANKAN_CITIES.includes(p))) return false;
+  if (isKnownCityOnlyAddress(addr)) return false;
   return withoutCountry.length > 0;
+}
+
+/** Bare known city/district (optionally ", Sri Lanka") — not a street address. */
+function isKnownCityOnlyAddress(addr: string): boolean {
+  const withoutCountry = addr.replace(/,\s*Sri\s+Lanka\s*$/i, '').trim();
+  if (!withoutCountry) return false;
+  if (/\d/.test(withoutCountry)) return false;
+  if (/\b(?:road|street|lane|place|avenue|mawatha|junction|rd|st|floor)\b/i.test(withoutCountry)) {
+    return false;
+  }
+  const parts = withoutCountry.split(',').map((p) => p.trim().toLowerCase()).filter(Boolean);
+  return parts.length > 0 && parts.every((p) => SRI_LANKAN_CITIES.includes(p));
 }
