@@ -11,47 +11,38 @@ import { pool, closePool } from '../src/infrastructure/db/db-client';
 import { merchantRepository } from '../src/infrastructure/db/merchant.repository';
 import { uploadEngagementImage } from '../src/application/engagement';
 
-/** Prefer Wikimedia / official CDN where available; Clearbit as fallback. */
+/** Clearbit logo API is dead — prefer Google/DuckDuckGo favicons, then upload. */
 const BANK_LOGO_SOURCES: Record<string, string[]> = {
   hnb: [
-    'https://logo.clearbit.com/hnb.lk',
-    'https://www.google.com/s2/favicons?domain=hnb.lk&sz=128',
+    'https://www.google.com/s2/favicons?sz=128&domain_url=https://hnb.lk',
   ],
   boc: [
-    'https://logo.clearbit.com/boc.lk',
-    'https://www.google.com/s2/favicons?domain=boc.lk&sz=128',
+    'https://www.google.com/s2/favicons?sz=128&domain_url=https://boc.lk',
   ],
   peoples: [
-    'https://logo.clearbit.com/peoplesbank.lk',
-    'https://www.google.com/s2/favicons?domain=peoplesbank.lk&sz=128',
+    'https://icons.duckduckgo.com/ip3/www.peoplesbank.lk.ico',
+    'https://www.google.com/s2/favicons?sz=128&domain_url=https://peoplesbank.lk',
   ],
   nsb: [
-    'https://logo.clearbit.com/nsb.lk',
-    'https://www.google.com/s2/favicons?domain=nsb.lk&sz=128',
+    'https://www.google.com/s2/favicons?sz=128&domain_url=https://nsb.lk',
   ],
   sampath: [
-    'https://logo.clearbit.com/sampath.lk',
-    'https://www.google.com/s2/favicons?domain=sampath.lk&sz=128',
+    'https://www.google.com/s2/favicons?sz=128&domain_url=https://sampath.lk',
   ],
   seylan: [
-    'https://logo.clearbit.com/seylan.lk',
-    'https://www.google.com/s2/favicons?domain=seylan.lk&sz=128',
+    'https://www.google.com/s2/favicons?sz=128&domain_url=https://seylan.lk',
   ],
   ndb: [
-    'https://logo.clearbit.com/ndbbank.com',
-    'https://www.google.com/s2/favicons?domain=ndbbank.com&sz=128',
+    'https://www.google.com/s2/favicons?sz=128&domain_url=https://www.ndbbank.com',
   ],
   dfcc: [
-    'https://logo.clearbit.com/dfcc.lk',
-    'https://www.google.com/s2/favicons?domain=dfcc.lk&sz=128',
+    'https://www.google.com/s2/favicons?sz=128&domain_url=https://dfcc.lk',
   ],
   pabc: [
-    'https://logo.clearbit.com/pabcbank.com',
-    'https://www.google.com/s2/favicons?domain=pabcbank.com&sz=128',
+    'https://www.google.com/s2/favicons?sz=128&domain_url=https://pabcbank.com',
   ],
   combank: [
-    'https://logo.clearbit.com/combank.lk',
-    'https://www.google.com/s2/favicons?domain=combank.lk&sz=128',
+    'https://www.google.com/s2/favicons?sz=128&domain_url=https://www.combank.net',
   ],
 };
 
@@ -85,11 +76,16 @@ async function downloadImage(url: string): Promise<{ buffer: Buffer; contentType
 }
 
 async function seedBankLogos(): Promise<void> {
+  const force = process.argv.includes('--force-logos');
   const banks = await merchantRepository.listBanks();
   for (const bank of banks) {
-    if (bank.logo_url) {
+    const isDeadClearbit = !!bank.logo_url && /clearbit\.com/i.test(bank.logo_url);
+    if (bank.logo_url && !force && !isDeadClearbit) {
       console.log(`[bank-logo] skip ${bank.code} (already set)`);
       continue;
+    }
+    if (isDeadClearbit) {
+      console.log(`[bank-logo] replace dead Clearbit URL for ${bank.code}`);
     }
     const urls = BANK_LOGO_SOURCES[bank.code] ?? [];
     let uploaded = false;
