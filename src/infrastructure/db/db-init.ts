@@ -89,6 +89,17 @@ export async function initDatabaseSchemas(): Promise<void> {
         '[DB] WARNING: Push notification tables missing (migration 008). Run `npm run migrate` — AUTO_MIGRATE does not apply numbered migrations.'
       );
     }
+
+    const effectsCheck = await pool.query<{ count: string }>(
+      `SELECT count(*)::int as count FROM information_schema.tables
+       WHERE table_schema = 'public'
+         AND table_name = 'site_effects_config'`
+    );
+    if (parseInt(effectsCheck.rows[0]?.count || '0', 10) < 1) {
+      console.warn(
+        '[DB] WARNING: Site effects table missing (migration 009). Run `npm run migrate` — AUTO_MIGRATE does not apply numbered migrations.'
+      );
+    }
     return;
   }
 

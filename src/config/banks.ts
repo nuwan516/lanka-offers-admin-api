@@ -240,7 +240,7 @@ export const COMBANK_CATEGORIES: BankCategory[] = [
   { id: 1, name: 'Rewards & Promotions', slug: 'rewards-promotions', url: 'https://www.combank.lk/rewards-promotions', sourceType: 'html', detailRequired: true },
 ];
 
-// Registry
+// Registry                      
 
 export const BANK_CATEGORIES: Record<BankName, BankCategory[]> = {
   hnb: HNB_CATEGORIES,

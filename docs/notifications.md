@@ -35,7 +35,7 @@ Topics: `audience_all`, `bank_<code>`, `category_<slug>`.
 Image uploads use a strategy selected by:
 
 ```
-ENGAGEMENT_IMAGE_STORAGE_BACKEND=firebase # or neon
+ENGAGEMENT_IMAGE_STORAGE_BACKEND=neon # or firebase (paid Storage)
 ```
 
 ### Firebase storage strategy env

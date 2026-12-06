@@ -32,7 +32,8 @@ export async function sendPushNotification(notification: PushNotification): Prom
     return {
       success: false,
       messageId: null,
-      errorMessage: 'Firebase Admin not configured',
+      errorMessage:
+        'Firebase Admin not configured for FCM. Set GOOGLE_APPLICATION_CREDENTIALS (path to service-account JSON) or FIREBASE_SERVICE_ACCOUNT_JSON in admin/api/.env. Image uploads use Neon Storage separately — FCM still needs a free Firebase service account.',
       tokenCount: 0,
     };
   }

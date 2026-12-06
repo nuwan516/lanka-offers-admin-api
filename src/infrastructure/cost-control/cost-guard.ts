@@ -74,9 +74,11 @@ export class CostGuard {
     let used = 0;
     try {
       used = await getServiceUsage(service);
-    } catch {
-      // DB unreachable — fail safe by blocking the optional call rather than
-      // crashing the caller or silently generating unmetered cost.
+    } catch (err) {
+      // DB unreachable / missing table — fail safe by blocking the optional call
+      // rather than crashing the caller or silently generating unmetered cost.
+      const detail = err instanceof Error ? err.message : String(err);
+      console.warn(`[CostGuard] usage lookup failed for "${service}": ${detail}`);
       const decision: CostGuardDecision = { verdict: 'BLOCK', service, used: 0, limit: config.limit, percentage: 0, reason: 'usage lookup failed; failing safe' };
       this.cache.set(service, { decision, expiresAt: Date.now() + this.cacheTtlMs });
       return decision;

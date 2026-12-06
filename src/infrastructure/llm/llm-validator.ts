@@ -35,7 +35,7 @@ export interface LlmValidatorConfig {
   /** OpenAI, Gemini, or DeepSeek API key. If absent, validation is skipped gracefully. */
   apiKey?: string;
   provider?: LlmProvider;
-  /** Model ID. Defaults: openai -> gpt-4o-mini, gemini -> gemini-1.5-flash, deepseek -> deepseek-chat */
+  /** Model ID. Defaults: openai -> gpt-4o-mini, gemini -> gemini-3.8-flash, deepseek -> deepseek-flash */
   model?: string;
   /** Request timeout ms (default 15000). */
   timeoutMs?: number;
@@ -261,7 +261,9 @@ function apiKeyFor(provider: LlmProvider): string | undefined {
 }
 
 function defaultModelFor(provider: LlmProvider): string {
-  if (provider === 'deepseek') return process.env.DEEPSEEK_MODEL || 'deepseek-chat';
+  // Current DeepSeek catalog: deepseek-flash (alias of legacy deepseek-chat).
+  // Prefer flash + non-thinking for JSON validation (cheaper, stable schema).
+  if (provider === 'deepseek') return process.env.DEEPSEEK_MODEL || 'deepseek-flash';
   if (provider === 'gemini') return process.env.GEMINI_MODEL || 'gemini-3.8-flash';
   return process.env.OPENAI_MODEL || 'gpt-4o-mini';
 }
@@ -471,6 +473,8 @@ export class LlmValidator {
         ],
         temperature: 0,
         response_format: { type: 'json_object' },
+        // Non-thinking: cheaper + more reliable for forced JSON (default thinking can emit CoT noise).
+        thinking: { type: 'disabled' },
       },
       {
         headers: {

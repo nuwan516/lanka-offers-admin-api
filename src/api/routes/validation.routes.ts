@@ -27,7 +27,8 @@ router.get('/rules', async (_req: Request, res: Response) => {
     const msg = e instanceof Error ? e.message : String(e);
     if (msg.includes('does not exist')) {
       res.status(503).json({
-        error: 'Rules tables missing. Run `npm run migrate` in admin/api, then restart the API.',
+        error:
+          'Rules tables missing. In admin/api run: npx ts-node -r tsconfig-paths/register scripts/ensure-startup-ddl.ts then restart the API.',
       });
       return;
     }
@@ -61,7 +62,8 @@ router.get('/custom-rules', async (_req: Request, res: Response) => {
     const msg = e instanceof Error ? e.message : String(e);
     if (msg.includes('does not exist')) {
       res.status(503).json({
-        error: 'Rules tables missing. Run `npm run migrate` in admin/api, then restart the API.',
+        error:
+          'Rules tables missing. In admin/api run: npx ts-node -r tsconfig-paths/register scripts/ensure-startup-ddl.ts then restart the API.',
       });
       return;
     }

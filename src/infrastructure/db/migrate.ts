@@ -24,6 +24,7 @@ const MIGRATION_FILES = [
   '006_legacy_cutover_helpers.sql',
   '007_consumer_engagement.sql',
   '008_push_notifications.sql',
+  '009_site_effects.sql',
 ] as const;
 
 export async function applyNumberedMigrations(pool: Pool): Promise<string[]> {

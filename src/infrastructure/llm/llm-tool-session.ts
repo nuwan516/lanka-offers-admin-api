@@ -91,7 +91,7 @@ export async function runLlmToolCallingSession(
   const provider = resolved.provider;
   const apiKey = resolved.apiKey;
   const timeoutMs = sessionConfig.timeoutMs ?? 25_000;
-  const model = sessionConfig.model ?? (provider === 'gemini' ? (process.env.GEMINI_MODEL || 'gemini-3.8-flash') : provider === 'deepseek' ? (process.env.DEEPSEEK_MODEL || 'deepseek-chat') : 'gpt-4o-mini');
+  const model = sessionConfig.model ?? (provider === 'gemini' ? (process.env.GEMINI_MODEL || 'gemini-3.8-flash') : provider === 'deepseek' ? (process.env.DEEPSEEK_MODEL || 'deepseek-flash') : 'gpt-4o-mini');
 
   // If no API key is available, report truthfully as unverified/offline
   if (!apiKey) {
@@ -445,6 +445,7 @@ async function executeOpenAIToolLoop(
   const messages: Array<{
     role: 'system' | 'user' | 'assistant' | 'tool';
     content?: string | null;
+    reasoning_content?: string | null;
     tool_calls?: Array<{ id: string; type: 'function'; function: { name: string; arguments: string } }>;
     tool_call_id?: string;
   }> = [
@@ -459,10 +460,23 @@ async function executeOpenAIToolLoop(
     }
 
     billableRequests++;
+    const requestBody: Record<string, unknown> = {
+      model,
+      messages,
+      tools: openAiTools,
+      temperature: 0,
+    };
+    // DeepSeek V4 defaults to thinking mode; our multi-turn tool loop is built
+    // for non-thinking JSON/tool calls (cheaper + avoids reasoning_content 400s).
+    if (provider === 'deepseek') {
+      requestBody.thinking = { type: 'disabled' };
+    }
+
     const response = await axios.post<{
       choices: Array<{
         message: {
           content: string | null;
+          reasoning_content?: string | null;
           tool_calls?: Array<{ id: string; type: 'function'; function: { name: string; arguments: string } }>;
         };
       }>;
@@ -473,12 +487,7 @@ async function executeOpenAIToolLoop(
       };
     }>(
       endpoint,
-      {
-        model,
-        messages,
-        tools: openAiTools,
-        temperature: 0,
-      },
+      requestBody,
       {
         headers: {
           Authorization: `Bearer ${apiKey}`,
@@ -500,6 +509,7 @@ async function executeOpenAIToolLoop(
       messages.push({
         role: 'assistant',
         content: msg.content,
+        ...(msg.reasoning_content ? { reasoning_content: msg.reasoning_content } : {}),
         tool_calls: msg.tool_calls,
       });
 

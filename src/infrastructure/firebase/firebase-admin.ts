@@ -17,10 +17,11 @@ import { getStorage } from 'firebase-admin/storage';
 import type { Bucket } from '@google-cloud/storage';
 
 export function isFirebaseAdminConfigured(): boolean {
+  // Project ID alone is not enough — FCM needs a service account credential.
+  // (Neon Object Storage is separate; do not require Firebase Storage.)
   return Boolean(
-    process.env.FIREBASE_SERVICE_ACCOUNT_JSON ||
-      process.env.GOOGLE_APPLICATION_CREDENTIALS ||
-      process.env.FIREBASE_PROJECT_ID
+    process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim() ||
+      process.env.GOOGLE_APPLICATION_CREDENTIALS?.trim()
   );
 }
 
