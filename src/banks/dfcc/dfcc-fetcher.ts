@@ -66,16 +66,11 @@ export class DFCCFetcher {
     return uniqueItems;
   }
 
-  // CONFIRMED LIVE 2026-08-01: every "Read More" detailUrl 200s at the raw
-  // HTTP level but client-side-routes to "Page Not Found (404)" — the
-  // Next.js routing table doesn't recognize any of these slugs. There is no
-  // working detail page architecture on this site; the listing card
-  // (offerText + cardOfferValid + discount badge) is the only real data
-  // source. This used to still navigate to the dead page on every offer — a
-  // full page load that always resolved to nothing, which is why Dining (41
-  // cards) could time out at 60s on a cold run. Disabled via this flag
-  // rather than deleted, in case DFCC ever fixes their routing.
-  private readonly detailPagesAreLive = false;
+  // Detail pages were dead (client 404) as of 2026-08-01, so fetching was
+  // disabled. Confirmed live again 2026-12-06: Visa Offers detail pages
+  // render Location + Terms accordion (e.g. hyatt-regency-bangkok). Still
+  // guard against Page Not Found shells so dead slugs stay listing-only.
+  private readonly detailPagesAreLive = true;
 
   async fetchDetail(item: DFCCListItem): Promise<DFCCRawOffer> {
     if (!this.fetchDetails || !item.detailUrl || !this.detailPagesAreLive) {
@@ -91,10 +86,15 @@ export class DFCCFetcher {
         item.detailUrl,
         extractDFCCPromotionDetail,
         {
-          waitUntil: 'domcontentloaded',
-          waitForSelector: '.pageMainBlock-main-title-1, .pageMainBlock-description, body',
+          waitUntil: 'networkidle2',
+          waitForSelector: 'body',
+          waitForSelectorTimeoutMs: 20_000,
         },
       );
+
+      if (!detail || isDfccDetailNotFound(detail)) {
+        return { listing: item, detail: null };
+      }
 
       if (detail.termsAndConditionsPdfUrl && this.pdfExtractor && PdfTextExtractor.isAvailable()) {
         const pdf = await this.pdfExtractor.extract(detail.termsAndConditionsPdfUrl);
@@ -108,6 +108,20 @@ export class DFCCFetcher {
       return { listing: item, detail: null };
     }
   }
+}
+
+function isDfccDetailNotFound(detail: DFCCDetailPage): boolean {
+  const blob = `${detail.title}\n${detail.description}\n${detail.rawText}`.toLowerCase();
+  if (/page not found\s*\(404\)|page not found/.test(blob) && detail.termsAndConditions.length === 0) {
+    return true;
+  }
+  // Empty shell with no offer substance
+  return (
+    !detail.description &&
+    detail.termsAndConditions.length === 0 &&
+    !detail.location &&
+    (detail.title === '' || /^visa offers$/i.test(detail.title.trim()))
+  );
 }
 
 export function extractDFCCPromotionsFromHtml(html: string): DFCCListItem[] {
@@ -187,27 +201,71 @@ function extractDFCCPromotionsFromListing(): DFCCListItem[] {
 
 function extractDFCCPromotionDetail(): DFCCDetailPage {
   const doc = globalThis.document;
-  const terms = Array.from(doc.querySelectorAll([
-    '.pageMainBlock-description p',
-    '.pageMainBlock-description li',
-    'main p',
-    'main li',
-    '.entry-content p',
-    '.entry-content li',
-    '[class*="terms"] p',
-    '[class*="terms"] li',
-  ].join(',')))
-    .map((block) => block.textContent?.trim())
-    .filter((text): text is string => Boolean(text && text.length > 10 && text.length < 500))
-    .filter((text: string) => !/About Us|Investor|Media Center|DFCC Bank|Contact Us|Corporate Information/i.test(text));
+
+  // Expand the Terms accordion when present (content often hidden until click).
+  for (const el of Array.from(doc.querySelectorAll('button, [role="button"], a, h5, summary'))) {
+    const label = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (/^Terms and Conditions$/i.test(label)) {
+      try {
+        (el as HTMLElement).click();
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  const listTexts = Array.from(doc.querySelectorAll('li'))
+    .map((el) => (el.textContent || '').replace(/\s+/g, ' ').trim())
+    .filter((text) => text.length > 8 && text.length < 600);
+
+  const offerLine = listTexts.find((t) => /^Offer:\s*/i.test(t));
+  const locationLine = listTexts.find((t) => /^Location:\s*/i.test(t));
+  const specialLine = listTexts.find((t) => /^Special Terms/i.test(t));
+
+  const terms = listTexts
+    .filter((text) =>
+      /valid for all DFCC|full payment needs to be settled|cannot be exchanged for cash|reserves the right|accepts no liability|any dispute arises|commercial use purchases|excess discount value|not eligible to receive the cashback|General Credit Card Terms/i.test(
+        text,
+      ),
+    )
+    .filter((text) => !/^Offer:/i.test(text) && !/^Location:/i.test(text) && !/^Offer Period:/i.test(text));
+
+  // Fallback: scrape paragraphs under a Terms heading when list items are missing.
+  if (terms.length === 0) {
+    const body = doc.body?.innerText ?? '';
+    const match = body.match(
+      /Terms and Conditions\s+([\s\S]*?)(?:Apply now|Interested to Know more|Product Name)/i,
+    );
+    if (match?.[1]) {
+      for (const para of match[1].split(/\n+/)) {
+        const t = para.replace(/\s+/g, ' ').trim();
+        if (t.length > 20 && t.length < 500) terms.push(t);
+      }
+    }
+  }
+
+  const descriptionFromOffer = offerLine?.replace(/^Offer:\s*/i, '').trim() ?? '';
+  const description =
+    descriptionFromOffer ||
+    doc.querySelector('.pageMainBlock-description p')?.textContent?.trim() ||
+    '';
 
   const pdfLink = doc.querySelector<HTMLAnchorElement>('a[href$=".pdf"], a[href*=".pdf"]');
+  const pageTitle =
+    doc.title?.trim() ||
+    doc.querySelector('h1')?.textContent?.trim() ||
+    doc.querySelector('.pageMainBlock-main-title-1')?.textContent?.trim() ||
+    '';
 
   return {
-    title: doc.querySelector('.pageMainBlock-main-title-1')?.textContent?.trim() ?? '',
-    description: doc.querySelector('.pageMainBlock-description p')?.textContent?.trim() ?? '',
-    image: doc.querySelector<HTMLImageElement>('.pageMainBlock-image-block img')?.src ?? '',
-    termsAndConditions: Array.from(new Set(terms)).slice(0, 30) as string[],
+    title: pageTitle,
+    description,
+    image: doc.querySelector<HTMLImageElement>('.pageMainBlock-image-block img, main img')?.src ?? '',
+    termsAndConditions: Array.from(new Set(terms)).slice(0, 30),
+    location: locationLine?.replace(/^Location:\s*/i, '').trim() || null,
+    specialConditions: specialLine
+      ? [specialLine.replace(/^Special Terms\s*(?:&|and)?\s*Conditions:\s*/i, '').trim()]
+      : [],
     rawText: doc.querySelector('main')?.textContent?.trim() ?? doc.body?.innerText ?? '',
     termsAndConditionsPdfUrl: pdfLink?.href ?? null,
   };

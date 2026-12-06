@@ -3,6 +3,9 @@
  * category pages mid-migration off the a.cardd template (matches the
  * tested legacy scraper's approach), and PDF terms extraction — DFCC
  * categories were flagged pdfRequired in config but nothing consumed it.
+ *
+ * Detail pages re-enabled 2026-12-06 after Visa Offers detail routes
+ * started rendering Location + Terms again.
  */
 import * as fs from 'fs';
 import * as path from 'path';
@@ -55,38 +58,89 @@ describe('DFCCFetcher — listing HTML without a.cardd', () => {
   });
 });
 
-describe('DFCCFetcher — detail pages are disabled (confirmed always-404 live 2026-08-01)', () => {
-  // Every "Read More" link 200s at the HTTP level but client-side-routes to
-  // "Page Not Found (404)" — there is no working detail page on this site.
-  // fetchDetail short-circuits before ever navigating, so these assert the
-  // browser is never invoked at all rather than exercising PDF enrichment
-  // (which is unreachable dead code, kept only in case DFCC fixes routing).
-  it('never navigates to the detail page — detail is always null', async () => {
-    const browser = { extract: jest.fn() } as unknown as BrowserClient;
+describe('DFCCFetcher — detail pages (live again 2026-12-06)', () => {
+  it('extracts location and terms from a rendered detail page', async () => {
+    const browser = {
+      extract: jest.fn(async (_url: string, extractor: () => unknown) => {
+        (globalThis as any).document = makeDetailDoc();
+        return extractor();
+      }),
+    } as unknown as BrowserClient;
     const http = { downloadBuffer: jest.fn() } as unknown as HttpClient;
 
     const fetcher = new DFCCFetcher(browser, true, http);
-    const raw = await fetcher.fetchDetail({ detailUrl: 'https://www.dfcc.lk/offer/1' } as any);
+    const raw = await fetcher.fetchDetail({
+      detailUrl: 'https://www.dfcc.lk/cards/cards-promotions/hyatt-regency-bangkok',
+    } as any);
 
-    expect(browser.extract).not.toHaveBeenCalled();
+    expect(browser.extract).toHaveBeenCalled();
+    expect(raw.detail).not.toBeNull();
+    expect(raw.detail?.location).toBe('No. 01, Sukhumvit Soi 3 (BTS Nana), Bangkok');
+    expect(raw.detail?.termsAndConditions.length).toBeGreaterThanOrEqual(5);
+    expect(raw.detail?.termsAndConditions[0]).toMatch(/valid for all DFCC Visa/i);
+    expect(raw.detail?.description).toMatch(/limousine/i);
+  });
+
+  it('returns null detail for Page Not Found shells', async () => {
+    const browser = {
+      extract: jest.fn(async (_url: string, extractor: () => unknown) => {
+        (globalThis as any).document = makeDoc(`
+          <h1>Page Not Found (404)</h1>
+          <main><p>Page Not Found (404)</p></main>
+        `);
+        Object.defineProperty(globalThis.document, 'title', { value: 'Page Not Found', configurable: true });
+        Object.defineProperty(globalThis.document.body, 'innerText', {
+          value: 'Page Not Found (404)',
+          configurable: true,
+        });
+        return extractor();
+      }),
+    } as unknown as BrowserClient;
+
+    const fetcher = new DFCCFetcher(browser, true);
+    const raw = await fetcher.fetchDetail({ detailUrl: 'https://www.dfcc.lk/cards/cards-promotions/dead' } as any);
     expect(raw.detail).toBeNull();
   });
-
-  it('does not attempt PDF extraction since detail fetching is disabled', async () => {
-    const browser = { extract: jest.fn() } as unknown as BrowserClient;
-    const http = { downloadBuffer: jest.fn() } as unknown as HttpClient;
-    const fetcher = new DFCCFetcher(browser, true, http);
-    await fetcher.fetchDetail({ detailUrl: 'https://www.dfcc.lk/offer/2' } as any);
-
-    expect(http.downloadBuffer).not.toHaveBeenCalled();
-  });
 });
+
+function makeDetailDoc() {
+  const body = `
+    <button>Terms and Conditions</button>
+    <ul>
+      <li>Offer: Enjoy a complimentary one-way limousine when book for 2 nights stay and additional benefits! Offer valid on DFCC Visa Credit Cards.</li>
+      <li>Offer Period: Valid till 31st December 2026</li>
+      <li>Location: No. 01, Sukhumvit Soi 3 (BTS Nana), Bangkok</li>
+      <li>Special Terms & Conditions: Visa Destinations: Offer Details: Enjoy complimentary limousine pick up and breakfast at Hyatt Regency Bangkok</li>
+      <li>This offer is valid for all DFCC Visa Credit Cards and Standard Chartered Visa Credit Cards now serviced by DFCC Bank.</li>
+      <li>In order to be eligible for the offer, the full payment needs to be settled using a DFCC Visa Credit Card or Standard Chartered Visa Credit Card now serviced by DFCC Bank.</li>
+      <li>This offer cannot be exchanged for cash and/or used in conjunction with any other promotional programs or offers provided by the service establishment involved in this promotion.</li>
+      <li>DFCC Bank reserves the right to withdraw, modify or change all or any of the rules, terms & conditions applicable to this promotion at any given time without prior notice.</li>
+      <li>DFCC Bank accepts no liability for the quality of goods and services provided by the service establishment involved in this promotion.</li>
+      <li>The promotion will not be applicable for commercial use purchases.</li>
+    </ul>
+  `;
+  const doc = makeDoc(body);
+  Object.defineProperty(doc, 'title', { value: 'HYATT Regency Bangkok', configurable: true });
+  Object.defineProperty(doc.body, 'innerText', {
+    value: 'Terms and Conditions\nThis offer is valid for all DFCC Visa Credit Cards',
+    configurable: true,
+  });
+  return doc;
+}
 
 function makeDoc(bodyHtml: string) {
   const cheerio = require('cheerio');
   const $ = cheerio.load(`<html><body>${bodyHtml}</body></html>`);
   // Minimal DOM shim matching what the extractor functions call.
+  const bodyEl = wrapEl($, $('body').get(0));
   return {
+    title: '',
+    body: bodyEl,
+    querySelector: (sel: string) => {
+      const found = $(sel).first();
+      if (found.length === 0) return null;
+      return wrapEl($, found.get(0));
+    },
     querySelectorAll: (sel: string) => {
       const found = $(sel).toArray();
       return found.map((el: any) => wrapEl($, el));
@@ -108,6 +162,7 @@ function wrapEl($: any, el: any) {
       const found = $el.find(sel).toArray();
       return found.map((c: any) => wrapEl($, c));
     },
+    click() {},
     get textContent() {
       return $el.text();
     },

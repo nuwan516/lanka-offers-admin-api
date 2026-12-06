@@ -36,6 +36,9 @@ export interface DFCCDetailPage {
   description: string;
   image: string;
   termsAndConditions: string[];
+  /** Outlet address from detail "Location:" line when present (no invented coords). */
+  location?: string | null;
+  specialConditions?: string[];
   rawText: string;
   termsAndConditionsPdfUrl?: string | null;
 }
@@ -70,7 +73,11 @@ export function parseDFCCOffer(raw: DFCCRawOffer): Offer | null {
   const merchantName = extractMerchantName(sourceTitle, description, listing);
   const title = buildOfferTitle(sourceTitle, merchantName, description);
   if (!title) return null;
-  const addresses = addressEngine.extract(description, merchantName);
+  const detailLocation = cleanDetailLocation(detail?.location);
+  const addresses = [
+    ...(detailLocation ? [detailLocation] : []),
+    ...addressEngine.extract(description, merchantName),
+  ].filter((addr, index, all) => all.indexOf(addr) === index);
   const logo = buildImage(detail?.image || listing.imageUrl, title);
   // Listing badges often capture the discount ("25%") via overly-broad CSS —
   // never treat a percentage as a card product label.
@@ -81,7 +88,11 @@ export function parseDFCCOffer(raw: DFCCRawOffer): Offer | null {
     name: merchantName,
     // Prefer a real extracted address; otherwise keep the venue name as a
     // non-geocoded location signal (do NOT invent "Merchant, Sri Lanka" pins).
-    location: addresses[0]?.split(',')[0]?.trim() ?? venueLocationHint(merchantName),
+    // Never store screenshot/Bing junk as a place.
+    location:
+      detailLocation ??
+      addresses[0]?.split(',')[0]?.trim() ??
+      venueLocationHint(merchantName),
     addresses,
     phone: extractPhones(description),
     email: [],
@@ -103,7 +114,7 @@ export function parseDFCCOffer(raw: DFCCRawOffer): Offer | null {
     applicableCards: extractCardTypes(cardText),
     bookingRequired: applyKeywordRule('dfcc', 'booking_required', description, /booking|reservation/i, ruleContext),
     restrictions: extractRestrictions(description),
-    specialConditions: [],
+    specialConditions: detail?.specialConditions ?? [],
     generalTerms: detail?.termsAndConditions ?? [],
   };
 
@@ -244,16 +255,19 @@ function isLessSpecificThanMerchant(title: string, merchantName: string): boolea
 }
 
 function buildDescription(listing: DFCCListItem, detail: DFCCDetailPage | null): string {
-  return [
-    listing.offerText,
-    detail?.description,
-    ...(detail?.termsAndConditions ?? []),
-  ]
+  // Keep T&Cs out of description — they belong in generalTerms only.
+  return [listing.offerText, detail?.description]
     .filter((text): text is string => Boolean(text))
     .map((text) => stripHtml(text).trim())
     .filter((text) => text && !/About Us|Investor|Media Center|Corporate Information/i.test(text))
     .filter((text, index, all) => all.indexOf(text) === index)
     .join('\n');
+}
+
+function cleanDetailLocation(value: string | null | undefined): string | null {
+  const text = (value ?? '').replace(/\s+/g, ' ').trim();
+  if (!text || isJunkImageAlt(text)) return null;
+  return text.replace(/^Location:\s*/i, '').trim() || null;
 }
 
 function extractMerchantName(title: string, description: string, listing: DFCCListItem): string {
@@ -353,11 +367,12 @@ function sanitizeDfccCardLabel(raw: string | undefined | null): string {
 /** Soft location signal from a venue-style merchant name (mall/hotel/city suffix). */
 function venueLocationHint(merchantName: string): string | null {
   if (!merchantName || merchantName === 'Unknown Merchant') return null;
+  if (isJunkImageAlt(merchantName)) return null;
   if (/\.[a-z]{2,}$/i.test(merchantName)) return null; // online domain
   const afterDash = merchantName.split(/\s[-–—]\s/).map((p) => p.trim()).filter(Boolean);
   if (afterDash.length >= 2) {
     const hint = afterDash[afterDash.length - 1];
-    if (hint.length >= 3 && !/^\d+%/.test(hint)) return hint;
+    if (hint.length >= 3 && !/^\d+%/.test(hint) && !isJunkImageAlt(hint)) return hint;
   }
   return merchantName;
 }

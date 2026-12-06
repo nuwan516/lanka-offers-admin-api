@@ -132,6 +132,45 @@ describe('parseDFCCOffer', () => {
     expect(offer?.title).not.toMatch(/Screenshot|bing\.com/i);
     expect(offer?.merchant.name).toBe('Hyatt Regency Bangkok');
     expect(offer?.title.toLowerCase()).toContain('limousine');
+    expect(offer?.merchant.location).not.toMatch(/Screenshot|bing\.com/i);
+  });
+
+  it('stores detail Location and Terms without putting T&Cs into description', () => {
+    const offer = parseDFCCOffer({
+      listing: {
+        cardType: 'Visa Offers',
+        offerText:
+          'Enjoy a complimentary one-way limousine when book for 2 nights stay and additional benefits! Offer valid on DFCC Visa Credit Cards.',
+        validityText: 'Valid till 31st December 2026',
+        discountBadge: '',
+        imageUrl: '',
+        imageAlt: 'Screenshot 26 6 2026 145618 www.bing.com',
+        detailUrl: 'https://www.dfcc.lk/cards/cards-promotions/hyatt-regency-bangkok',
+        _categoryName: 'Visa Offers',
+        _categoryId: 13,
+      },
+      detail: {
+        title: 'HYATT Regency Bangkok',
+        description:
+          'Enjoy a complimentary one-way limousine when book for 2 nights stay and additional benefits! Offer valid on DFCC Visa Credit Cards.',
+        image: '',
+        location: 'No. 01, Sukhumvit Soi 3 (BTS Nana), Bangkok',
+        specialConditions: [
+          'Visa Destinations: Offer Details: Enjoy complimentary limousine pick up and breakfast at Hyatt Regency Bangkok',
+        ],
+        termsAndConditions: [
+          'This offer is valid for all DFCC Visa Credit Cards and Standard Chartered Visa Credit Cards now serviced by DFCC Bank.',
+          'The promotion will not be applicable for commercial use purchases.',
+        ],
+        rawText: 'HYATT Regency Bangkok',
+      },
+    });
+
+    expect(offer?.merchant.location).toBe('No. 01, Sukhumvit Soi 3 (BTS Nana), Bangkok');
+    expect(offer?.merchant.addresses[0]).toBe('No. 01, Sukhumvit Soi 3 (BTS Nana), Bangkok');
+    expect(offer?.offer.generalTerms).toHaveLength(2);
+    expect(offer?.offer.description).not.toContain('commercial use purchases');
+    expect(offer?.offer.specialConditions?.[0]).toMatch(/Visa Destinations/i);
   });
 
   it('extracts online merchant domains instead of truncating to www', () => {
