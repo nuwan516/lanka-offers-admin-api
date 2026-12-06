@@ -44,13 +44,17 @@ Variable names are listed in `.env.example` (database URLs, LLM/geocoding switch
 
 Booting the API does **not** change the schema by default. `AUTO_MIGRATE` is false; run `npm run migrate` for an explicit migration, or set `AUTO_MIGRATE=true` only against a disposable local database. `AUTO_MIGRATE=true` does **not** apply numbered migrations (`001`–`007`); always use `npm run migrate` for those (including consumer engagement tables). Startup still performs stale-run recovery on the `scrape_runs` table.
 
+## Docs
+
+Index: [`docs/README.md`](docs/README.md). One-off audit JSON/Markdown under local `reports/` is gitignored.
+
 ## Consumer engagement
 
-Admin-configurable banners and a traction-gated “submit your offer” prompt. Defaults stay off / high-threshold so Stage 1 stays quiet.
+Admin-configurable banners, site effects, and a traction-gated “submit your offer” prompt. Defaults stay off / high-threshold so Stage 1 stays quiet.
 
 - Docs: [`docs/consumer-engagement.md`](docs/consumer-engagement.md)
-- Admin: `GET/POST/PATCH/DELETE /api/banners`, `GET/PATCH /api/submit-offer-prompt`
-- Public consumer reads: `backend-api` only (`GET /api/banners/active`, notifications, device register)
+- Admin: `GET/POST/PATCH/DELETE /api/banners`, `GET/PATCH /api/submit-offer-prompt`, site-effects admin routes
+- Public consumer reads: `backend-api` only (`GET /api/banners/active`, `GET /api/site-effects`, notifications, device register)
 - Schema: migration `007_consumer_engagement.sql` (also in `schema.sql` for PGlite)
 
 ## Commands

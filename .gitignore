@@ -88,3 +88,7 @@ ssh-key*
 # local data backups
 backups/
 data/images/
+
+# Generated / one-off audit dumps (keep local only)
+reports/
+
