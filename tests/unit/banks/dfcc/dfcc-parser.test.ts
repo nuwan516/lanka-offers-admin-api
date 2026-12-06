@@ -111,6 +111,50 @@ describe('parseDFCCOffer', () => {
     expect(offer?.offer.description).not.toContain('About Us');
   });
 
+  it('ignores Bing screenshot filenames in imageAlt and uses offer text + URL slug', () => {
+    const offer = parseDFCCOffer({
+      listing: {
+        cardType: 'Visa Offers',
+        offerText:
+          'Enjoy a complimentary one-way limousine when book for 2 nights stay and additional benefits! Offer valid on DFCC Visa Credit Cards and Standard Chartered Visa Credit Cards now serviced by DFCC Bank.',
+        validityText: 'Valid till 31st December 2026',
+        discountBadge: '',
+        imageUrl: 'https://properties.dfcc.lk/Screenshot_26-6-2026_www.b.jpg',
+        imageAlt: 'Screenshot 26 6 2026 145618 www.bing.com',
+        detailUrl: 'https://www.dfcc.lk/cards/cards-promotions/hyatt-regency-bangkok',
+        _categoryName: 'Visa Offers',
+        _categoryId: 13,
+      },
+      detail: null,
+    });
+
+    expect(offer).not.toBeNull();
+    expect(offer?.title).not.toMatch(/Screenshot|bing\.com/i);
+    expect(offer?.merchant.name).toBe('Hyatt Regency Bangkok');
+    expect(offer?.title.toLowerCase()).toContain('limousine');
+  });
+
+  it('extracts online merchant domains instead of truncating to www', () => {
+    const offer = parseDFCCOffer({
+      listing: {
+        cardType: 'Credit Card',
+        offerText:
+          '20% Savings at www.kellyfelder.com for bills above Rs. 5,000/-. Offer valid on DFCC Credit Cards and Standard Chartered Credit Cards now serviced by DFCC Bank.',
+        validityText: 'Valid till 31 December 2026',
+        discountBadge: '20%',
+        imageUrl: 'https://www.dfcc.lk/kelly.png',
+        imageAlt: 'Kelly Felder logo',
+        detailUrl: 'https://www.dfcc.lk/cards/cards-promotions/www-kellyfelder-com',
+        _categoryName: 'Fashion',
+        _categoryId: 5,
+      },
+      detail: null,
+    });
+
+    expect(offer?.merchant.name).toBe('kellyfelder.com');
+    expect(offer?.title).toBe('20% Savings at kellyfelder.com');
+  });
+
   it('strictly preserves discount cap without confusing it with maximum spend', () => {
     const offer = parseDFCCOffer({
       listing: {

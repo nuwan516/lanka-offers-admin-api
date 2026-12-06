@@ -47,6 +47,20 @@ export interface DFCCRawOffer {
 
 const addressEngine = new AddressEngine({ country: 'Sri Lanka', fallbackToMerchant: false });
 
+/** Filename / CMS junk that DFCC editors paste as image alt (Bing screenshots etc.). */
+export function isJunkImageAlt(value: string | undefined | null): boolean {
+  const title = (value ?? '').replace(/\s+/g, ' ').trim();
+  if (!title) return true;
+  if (/^Screenshot\b/i.test(title)) return true;
+  if (/\bwww\.bing\.com\b/i.test(title)) return true;
+  if (/\b(google|yahoo|duckduckgo)\.(com|lk)\b/i.test(title)) return true;
+  if (/^Image\s*\(\d+\)\s*$/i.test(title)) return true;
+  if (/\.(png|jpe?g|webp|gif|svg)\b/i.test(title)) return true;
+  if (/^IMG[-_]?\d+$/i.test(title)) return true;
+  if (/^www$/i.test(title)) return true;
+  return false;
+}
+
 export function parseDFCCOffer(raw: DFCCRawOffer): Offer | null {
   const listing = raw.listing;
   const detail = raw.detail;
@@ -152,22 +166,75 @@ function selectSourceTitle(listing: DFCCListItem, detail: DFCCDetailPage | null)
   const detailTitle = stripHtml(detail?.title ?? '').trim();
   const genericDetailTitle = detailTitle && detailTitle.toLowerCase() === listing._categoryName?.toLowerCase();
   if (detailTitle && !genericDetailTitle && !isWeakTitle(detailTitle)) return detailTitle;
+
+  // Prefer real offer copy over CMS image alt. DFCC Visa Offers often store
+  // Windows/Bing screenshot filenames in img[alt] (e.g. "Screenshot … www.bing.com").
+  const offerText = stripHtml(listing.offerText).trim();
+  if (offerText && !isWeakTitle(offerText)) return offerText;
+
   const candidate = stripHtml(listing.imageAlt || '').trim();
   if (candidate && !isWeakTitle(candidate)) return candidate;
-  return stripHtml(listing.offerText).trim();
+
+  return offerText;
 }
 
 function buildOfferTitle(sourceTitle: string, merchantName: string, description: string): string {
-  if (sourceTitle && !isWeakTitle(sourceTitle) && !isLessSpecificThanMerchant(sourceTitle, merchantName)) {
+  const usableSource =
+    Boolean(sourceTitle) &&
+    !isWeakTitle(sourceTitle) &&
+    !isLessSpecificThanMerchant(sourceTitle, merchantName);
+
+  const discountText = description.match(/(\d+(?:\.\d+)?)\s*%\s*(?:Savings|off)?/i)?.[0] ?? null;
+  const compact =
+    discountText && merchantName && merchantName !== 'Unknown Merchant'
+      ? `${discountText.replace(/\s+/g, ' ').trim()} at ${merchantName}`.trim()
+      : null;
+
+  // Prefer compact "N% at Merchant" when listing copy is a long conditions sentence.
+  if (
+    compact &&
+    usableSource &&
+    (sourceTitle.length > compact.length + 10 ||
+      /\bfor bills\b|\bwith DFCC\b|\bMinimum Spend\b|\bOffer valid\b/i.test(sourceTitle))
+  ) {
+    return compact;
+  }
+
+  if (usableSource && sourceTitle.length <= 100) {
     return sourceTitle;
   }
 
-  const discountText = description.match(/(\d+(?:\.\d+)?)\s*%\s*(?:Savings|off)?/i)?.[0] ?? 'Offer';
-  return `${discountText.replace(/\s+/g, ' ').trim()} at ${merchantName}`.trim();
+  if (compact) return compact;
+
+  if (usableSource) {
+    const firstSentence = sourceTitle.split(/(?<=[.!?])\s+/)[0]?.trim() ?? sourceTitle;
+    if (firstSentence.length <= 140) return firstSentence;
+    return `${firstSentence.slice(0, 137).trim()}…`;
+  }
+
+  if (merchantName && merchantName !== 'Unknown Merchant') {
+    return `Offer at ${merchantName}`;
+  }
+
+  const fromDescription = description.split(/(?<=[.!?])\s+/)[0]?.trim() ?? '';
+  if (fromDescription && !isWeakTitle(fromDescription)) {
+    return fromDescription.length <= 140 ? fromDescription : `${fromDescription.slice(0, 137).trim()}…`;
+  }
+
+  return 'DFCC Offer';
 }
 
 function isWeakTitle(title: string): boolean {
-  return /^\d+$/.test(title) || /banner|logo|web\s*banners?|arrow|relivenet|read\s*more|view\s*more|go\s*to/i.test(title);
+  const t = title.replace(/\s+/g, ' ').trim();
+  if (!t || /^\d+$/.test(t)) return true;
+  if (isJunkImageAlt(t)) return true;
+  // Standalone CMS placeholders only — do not reject "Kelly Felder logo".
+  if (/^(banner|logo|web\s*banners?|arrow|relivenet|read\s*more|view\s*more|go\s*to)$/i.test(t)) {
+    return true;
+  }
+  if (/\b(web\s*banners?|relivenet)\b/i.test(t)) return true;
+  if (/^(read\s*more|view\s*more|go\s*to)\b/i.test(t) && t.length < 24) return true;
+  return false;
 }
 
 function isLessSpecificThanMerchant(title: string, merchantName: string): boolean {
@@ -190,14 +257,72 @@ function buildDescription(listing: DFCCListItem, detail: DFCCDetailPage | null):
 }
 
 function extractMerchantName(title: string, description: string, listing: DFCCListItem): string {
-  const atMatch = description.match(/\bat\s+(.+?)(?:\s+for\s+bills?|\s+above\s+Rs|\s+over\s+Rs|\s+with\s+DFCC|\.|\n|$)/i);
+  const domainMerchant = extractDomainMerchant(description);
+  if (domainMerchant) return domainMerchant;
+
+  // Do not terminate on "." — that truncated "www.kellyfelder.com" to "www".
+  const atMatch = description.match(
+    /\bat\s+(.+?)(?=\s+for\s+bills?|\s+above\s+Rs|\s+over\s+Rs|\s+with\s+DFCC|\s+Offer\s+valid|,?\s*valid\b|\s+now\s+serviced|\n|$)/i,
+  );
   const textMerchant = atMatch?.[1] ? cleanMerchantName(atMatch[1]) : '';
-  if (textMerchant) return textMerchant;
+  if (textMerchant && isUsableMerchant(textMerchant)) return textMerchant;
 
   const altMerchant = cleanMerchantName(listing.imageAlt);
-  if (altMerchant && !/^\d+$/.test(altMerchant) && !/banner|logo|web/i.test(altMerchant)) return altMerchant;
+  if (altMerchant && isUsableMerchant(altMerchant)) return altMerchant;
 
-  return cleanMerchantName(title.split(/[-|]/)[0]) || 'Unknown Merchant';
+  const slugMerchant = merchantFromDetailUrl(listing.detailUrl);
+  if (slugMerchant && isUsableMerchant(slugMerchant)) return slugMerchant;
+
+  const fromTitle = cleanMerchantName(title.split(/[-|]/)[0]);
+  if (fromTitle && isUsableMerchant(fromTitle)) return fromTitle;
+
+  return slugMerchant || 'Unknown Merchant';
+}
+
+/** Online offers: "at www.kellyfelder.com …" → kellyfelder.com */
+function extractDomainMerchant(description: string): string | null {
+  const match = description.match(
+    /\bat\s+((?:https?:\/\/)?(?:www\.)?[a-z0-9][a-z0-9.-]*\.[a-z]{2,})(?=[\s/.,;!?]|$)/i,
+  );
+  if (!match?.[1]) return null;
+  return cleanDomainMerchant(match[1]);
+}
+
+function cleanDomainMerchant(raw: string): string {
+  return raw
+    .replace(/^https?:\/\//i, '')
+    .replace(/^www\./i, '')
+    .replace(/\/.*$/, '')
+    .trim()
+    .toLowerCase();
+}
+
+function merchantFromDetailUrl(url: string): string {
+  const slug = sourceIdFromUrl(url);
+  if (!slug) return '';
+  let s = slug.replace(/-\d+$/, '');
+  const domainSlug = s.match(/^(?:www-)?(.+)-(com|lk|co|net|org)$/i);
+  if (domainSlug) {
+    const brand = domainSlug[1].replace(/-/g, '');
+    return `${brand}.${domainSlug[2].toLowerCase()}`;
+  }
+  s = s.replace(/^www-/, '');
+  return s
+    .split('-')
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+function isUsableMerchant(name: string): boolean {
+  if (!name || name === 'Unknown Merchant') return false;
+  if (isJunkImageAlt(name)) return false;
+  if (/^www$/i.test(name)) return false;
+  if (name.length > 80) return false;
+  // Bare prepositions / fragments from "at the BAR, …"
+  if (/^(the|a|an|bar|valid)$/i.test(name)) return false;
+  if (/^the\s+bar\b/i.test(name)) return false;
+  return true;
 }
 
 function cleanMerchantName(value: string | undefined | null): string {
@@ -206,7 +331,11 @@ function cleanMerchantName(value: string | undefined | null): string {
     .replace(/\s+/g, ' ')
     .replace(/^\s*all\s+/i, '')
     .replace(/\s+outlets?$/i, '')
+    .replace(/\s+logo$/i, '')
+    // "Urban Kitchen. Minimum Spend: Rs. 7,500" → "Urban Kitchen"
+    .replace(/\.\s*(?:Minimum|Maximum|Offer|Valid|Subject|Terms)\b.*$/i, '')
     .replace(/\s*,\s*$/i, '')
+    .replace(/[.:;]+$/g, '')
     .trim();
 }
 
@@ -224,6 +353,7 @@ function sanitizeDfccCardLabel(raw: string | undefined | null): string {
 /** Soft location signal from a venue-style merchant name (mall/hotel/city suffix). */
 function venueLocationHint(merchantName: string): string | null {
   if (!merchantName || merchantName === 'Unknown Merchant') return null;
+  if (/\.[a-z]{2,}$/i.test(merchantName)) return null; // online domain
   const afterDash = merchantName.split(/\s[-–—]\s/).map((p) => p.trim()).filter(Boolean);
   if (afterDash.length >= 2) {
     const hint = afterDash[afterDash.length - 1];
