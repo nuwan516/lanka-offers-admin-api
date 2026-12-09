@@ -147,4 +147,25 @@ describe('merchant-name-only addresses', () => {
     });
     expect(r.scope).toBe(LocationScope.EXPLICIT_BRANCH);
   });
+
+  it('classifies website-in-title offers like Kiddoz (www.kiddoz.lk) as ONLINE even with stale geoLocations', () => {
+    const r = determineLocationScope({
+      title: 'Enjoy up to 60% off @ Kiddoz (www.kiddoz.lk) with NSB Debit Card',
+      description: '...',
+      merchantName: 'Kiddoz',
+      location: null,
+      geoLocations: [{ latitude: 6.8699, longitude: 79.8768, branchName: 'Kiddoz.lk' }],
+    });
+    expect(r.scope).toBe(LocationScope.ONLINE);
+    expect(r.isGeocodableToCoordinates).toBe(false);
+  });
+
+  it('classifies domain-named merchants like tudo.lk and www.absolutebasics.lk as ONLINE', () => {
+    const r = determineLocationScope({
+      title: 'Great online deals at tudo.lk with ComBank Credit and Debit Cards',
+      merchantName: 'tudo.lk',
+      location: null,
+    });
+    expect(r.scope).toBe(LocationScope.ONLINE);
+  });
 });

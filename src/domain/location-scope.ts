@@ -64,6 +64,9 @@ const STRICT_ONLINE_INDICATORS = [
   /\b(?:daraz|pickme|uber\s*eats|food\s*panda|buyabans\.com|kapruka|glomark\.lk|foody(?:\.lk)?|wasi\.lk|buyme(?:\.lk)?)\b/i,
   /\bonline\s+orders?\b/i,
   /\bonline\s+purchases?\b/i,
+  /\bonline\s+(?:deals?|offers?|shopping|store|estore|e-store)\b/i,
+  /\be-?store\b/i,
+  /\bsite\s*wide\b/i,
   /\bweb\s+orders?\b/i,
   /\bvia\s+[a-z0-9-]+\.(?:lk|com)\b/i,
   /\bpromo\s*code\b/i,
@@ -72,6 +75,30 @@ const STRICT_ONLINE_INDICATORS = [
   /\bspend\s+and\s+win\b/i,
   /\bpos\s+and\s+e-?commerce\b/i,
 ];
+
+/** Bank & card-network domains that appear in terms/promo copy — never an online merchant signal. */
+const BANK_OR_NETWORK_DOMAIN =
+  /\b(?:hnb|dfcc|sampath|combank|boc|nsb|seylan|peoplesbank|pabcbank|ndbbank|visa|mastercard|americanexpress|unionpayintl)\.(?:lk|com)\b/i;
+
+const EXPLICIT_WEBSITE_PATTERN =
+  /\b(?:https?:\/\/|www\.)[a-z0-9][a-z0-9.-]*\.(?:lk|com|co|net|org|io)\b|\b[a-z0-9][a-z0-9-]*\.(?:lk|com|co|io)\b/gi;
+
+function hasNonBankWebsite(text: string): boolean {
+  if (!text) return false;
+  for (const match of text.matchAll(EXPLICIT_WEBSITE_PATTERN)) {
+    const domain = match[0];
+    if (!BANK_OR_NETWORK_DOMAIN.test(domain)) return true;
+  }
+  return false;
+}
+
+function hasNonBankAtWebsite(text: string): boolean {
+  if (!text) return false;
+  const match = text.match(
+    /\b(?:at|@|on|via)\s+(?:https?:\/\/)?(?:www\.)?[a-z0-9][a-z0-9.-]*\.(?:lk|com|co|net|org|io)\b/i,
+  );
+  return Boolean(match && !BANK_OR_NETWORK_DOMAIN.test(match[0]));
+}
 
 const KNOWN_ONLINE_MERCHANTS = /\b(?:daraz|pickme|uber\s*eats|food\s*panda|buyabans(?:\.com)?|buyabans\s*com|kapruka(?:\.com)?|kapruka\s*com|glomark\.lk|foody(?:\.lk)?|wasi\.lk|takas\.lk|singersl\.com|keellssuper\.com|buyme(?:\.lk)?)\b/i;
 
@@ -231,11 +258,19 @@ export function determineLocationScope(input: {
   const combined = `${loc} | ${title} | ${desc} | ${termsText} | ${mName}`.toLowerCase();
 
   // 1. ONLINE ONLY check
-  const isOnline = STRICT_ONLINE_INDICATORS.some((pattern) => pattern.test(combined));
+  const isOnline =
+    STRICT_ONLINE_INDICATORS.some((pattern) => pattern.test(combined)) ||
+    hasNonBankWebsite(loc) ||
+    hasNonBankWebsite(mName) ||
+    hasNonBankWebsite(title) ||
+    hasNonBankAtWebsite(desc);
   const mentionsPhysicalOutlets = /\b(?:outlets?|branches?|stores?|showrooms?|supermarkets?|restaurants?|hotels?|resorts?)\b/i.test(combined);
+  const locHasCity = extractCitiesFromText(loc).length > 0;
+  // Do NOT let stale `hasGeom` alone block ONLINE classification — Places can
+  // invent a warehouse/office pin for an e-commerce store like "Kiddoz (www.kiddoz.lk)".
   const hasPhysicalVenue =
-    hasGeom ||
     addresses.length > 0 ||
+    locHasCity ||
     hasStreetPattern(loc) ||
     hasMallPattern(loc) ||
     hasConcreteSingleVenue(loc) ||

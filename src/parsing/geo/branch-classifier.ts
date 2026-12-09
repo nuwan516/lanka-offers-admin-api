@@ -126,13 +126,23 @@ export function classify(locData: LocationData): LocationClassification {
   const webOnlyLocation =
     !hasPhysicalAddress &&
     (isWebOnlyLocation(location ?? '') || isWebOnlyLocation(address ?? ''));
+  const webOnlyOfferCopy =
+    !hasPhysicalAddress &&
+    !location &&
+    !city &&
+    !address &&
+    (!addresses || addresses.length === 0) &&
+    /\b(?:https?:\/\/|www\.)(?!(?:hnb|dfcc|sampath|combank|boc|nsb|seylan|peoplesbank|pabcbank|ndbbank|visa|mastercard)\.)[a-z0-9][a-z0-9.-]*\.(?:lk|com|co|net|org|io)\b/i.test(
+      locData.promotionDetails ?? '',
+    );
   if (
     (location ?? '').startsWith('http') ||
     (name ?? '').startsWith('www.') ||
     /\.(?:lk|com|net|org)\b/i.test(name) ||           // "BuyMe.lk", "crazyjets.com"
     /\b(?:visa|mastercard)\b.*\boffers?\b/i.test(name) || // "Visa Concierge Offers 2026"
     ONLINE_PATTERNS.test(name) ||
-    webOnlyLocation
+    webOnlyLocation ||
+    webOnlyOfferCopy
   ) {
     return { type: LocationType.ONLINE, addresses: [], chainQuery: null, merchantForSearch: name };
   }
