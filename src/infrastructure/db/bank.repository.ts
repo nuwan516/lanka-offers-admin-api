@@ -54,13 +54,23 @@ export class BankRepository {
         SELECT
           bank,
           COUNT(*) AS total_offers,
-          COUNT(*) FILTER (WHERE db_status = 'PUBLISHED') AS active_offers,
-          COUNT(*) FILTER (WHERE db_status = 'PUBLISHED') AS published_count,
-          -- Align with stats.pending_review: staged scrape updates on published
-          -- offers (pending_candidate) count as review backlog, not only greenfield statuses.
+          COUNT(*) FILTER (
+            WHERE db_status = 'PUBLISHED'
+              AND (valid_to IS NULL OR valid_to >= (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Colombo')::date)
+          ) AS active_offers,
+          COUNT(*) FILTER (
+            WHERE db_status = 'PUBLISHED'
+              AND (valid_to IS NULL OR valid_to >= (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Colombo')::date)
+          ) AS published_count,
+          -- Align with stats.pending_review: only actionable review backlog (never
+          -- EXPIRED, REJECTED, or already-APPROVED staged candidates).
           COUNT(*) FILTER (
             WHERE db_status IN ('DISCOVERED', 'PENDING_REVIEW', 'REVIEW_REQUIRED')
-               OR pending_candidate IS NOT NULL
+               OR (
+                 db_status = 'PUBLISHED'
+                 AND pending_candidate IS NOT NULL
+                 AND COALESCE(pending_lifecycle_status, 'REVIEW_REQUIRED') IN ('DISCOVERED', 'VALIDATED', 'REVIEW_REQUIRED')
+               )
           ) AS review_required_count,
           COUNT(*) FILTER (WHERE rule_passed = true) AS validated_count,
           ROUND(AVG(llm_score) FILTER (WHERE llm_score IS NOT NULL)) AS avg_llm_score,

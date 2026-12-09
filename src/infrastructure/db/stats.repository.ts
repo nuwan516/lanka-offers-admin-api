@@ -68,24 +68,48 @@ export class StatsRepository {
     const [offerStats, runStats, validationStats, duplicates] = await Promise.all([
       pool.query(`
         SELECT
-          COUNT(*) FILTER (WHERE db_status = 'PUBLISHED') AS active_offers,
+          COUNT(*) FILTER (
+            WHERE db_status = 'PUBLISHED'
+              AND (valid_to IS NULL OR valid_to >= (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Colombo')::date)
+          ) AS active_offers,
+          COUNT(*) FILTER (
+            WHERE db_status = 'PUBLISHED'
+              AND valid_to < (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Colombo')::date
+          ) AS expired_published,
           COUNT(*) FILTER (WHERE db_status = 'EXPIRED') AS expired_offers,
           COUNT(*) FILTER (WHERE db_status = 'REJECTED') AS rejected_offers,
-          COUNT(*) FILTER (WHERE pending_candidate IS NOT NULL) AS pending_candidates,
+          COUNT(*) FILTER (
+            WHERE db_status = 'PUBLISHED'
+              AND pending_candidate IS NOT NULL
+              AND COALESCE(pending_lifecycle_status, 'REVIEW_REQUIRED') IN ('DISCOVERED', 'VALIDATED', 'REVIEW_REQUIRED')
+          ) AS pending_candidates,
           COUNT(*) AS total_offers,
           COUNT(*) FILTER (WHERE llm_valid = true) AS llm_valid,
           COUNT(*) FILTER (WHERE rule_passed = false) AS rule_failed,
           COUNT(*) FILTER (WHERE llm_score IS NOT NULL) AS llm_scored,
           ROUND(AVG(llm_score) FILTER (WHERE llm_score IS NOT NULL)) AS avg_llm_score,
           COUNT(DISTINCT bank) AS banks_with_data,
-          COUNT(*) FILTER (WHERE db_status IN ('DISCOVERED', 'PENDING_REVIEW', 'REVIEW_REQUIRED') OR pending_candidate IS NOT NULL) AS pending_review,
-          COUNT(*) FILTER (WHERE db_status = 'APPROVED') AS pending_sync,
           COUNT(*) FILTER (
-            WHERE COALESCE(location_scope, 'UNRESOLVED') NOT IN ('ONLINE', 'NATIONWIDE', 'SELECTED_OUTLETS')
-              AND (
-                geo_status IN ('unresolved', 'quota_blocked')
-                OR ((geo_locations IS NULL OR geo_locations = '[]'::jsonb) AND merchant_location IS NOT NULL)
-              )
+            WHERE db_status IN ('DISCOVERED', 'PENDING_REVIEW', 'REVIEW_REQUIRED')
+               OR (
+                 db_status = 'PUBLISHED'
+                 AND pending_candidate IS NOT NULL
+                 AND COALESCE(pending_lifecycle_status, 'REVIEW_REQUIRED') IN ('DISCOVERED', 'VALIDATED', 'REVIEW_REQUIRED')
+               )
+          ) AS pending_review,
+          COUNT(*) FILTER (
+            WHERE db_status = 'APPROVED'
+               OR (
+                 db_status = 'PUBLISHED'
+                 AND pending_candidate IS NOT NULL
+                 AND pending_lifecycle_status = 'APPROVED'
+               )
+          ) AS pending_sync,
+          COUNT(*) FILTER (
+            WHERE db_status = 'PUBLISHED'
+              AND (valid_to IS NULL OR valid_to >= (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Colombo')::date)
+              AND COALESCE(location_scope, 'UNRESOLVED') NOT IN ('ONLINE', 'NATIONWIDE', 'SELECTED_OUTLETS')
+              AND geo_status IN ('unresolved', 'quota_blocked')
           ) AS unresolved_geo
         FROM offers
       `),
