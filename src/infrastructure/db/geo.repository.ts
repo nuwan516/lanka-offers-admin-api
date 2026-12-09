@@ -169,8 +169,11 @@ export class GeoRepository {
                OR (geo_locations IS NOT NULL AND jsonb_typeof(geo_locations) = 'array' AND jsonb_array_length(geo_locations) > 0)
           )::text AS geocoded_offers,
           COUNT(*) FILTER (
-            WHERE geo_status = 'unresolved'
-               OR ((geo_locations IS NULL OR geo_locations = '[]'::jsonb) AND merchant_location IS NOT NULL)
+            WHERE COALESCE(location_scope, 'UNRESOLVED') NOT IN ('ONLINE', 'NATIONWIDE', 'SELECTED_OUTLETS')
+              AND (
+                geo_status IN ('unresolved', 'quota_blocked')
+                OR ((geo_locations IS NULL OR geo_locations = '[]'::jsonb) AND merchant_location IS NOT NULL)
+              )
           )::text AS unresolved_offers,
           COUNT(*) FILTER (WHERE geom IS NOT NULL)::text AS postgis_geometries
         FROM offers
@@ -305,7 +308,7 @@ export class GeoRepository {
             THEN o.geo_locations ELSE '[]'::jsonb
           END
         ) AS loc
-        WHERE (o.location_scope IS NULL OR o.location_scope NOT IN ('ONLINE', 'NATIONWIDE', 'UNRESOLVED'))
+        WHERE (o.location_scope IS NULL OR o.location_scope NOT IN ('ONLINE', 'NATIONWIDE', 'SELECTED_OUTLETS', 'UNRESOLVED'))
           AND COALESCE(loc->>'confirmed', 'true') <> 'false'
           AND COALESCE(loc->>'success', 'true') <> 'false'
           AND COALESCE(loc->>'coordinate_status', loc->>'coordinateStatus', 'VERIFIED') IN ('VERIFIED')
@@ -345,6 +348,217 @@ export class GeoRepository {
       RETURNING o.id
     `);
     return res.rowCount ?? 0;
+  }
+
+  /**
+   * List real PostGIS branches from `offer_branches` joined with `offers`.
+   */
+  public async listBranches(options?: {
+    bank?: string;
+    search?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<{
+    items: Array<{
+      id: string;
+      offer_id: string;
+      bank: string;
+      offer_title: string;
+      merchant_name: string | null;
+      db_status: string;
+      location_scope: string | null;
+      branch_name: string | null;
+      branch_address: string | null;
+      lat: number;
+      lng: number;
+      updated_at: string;
+    }>;
+    total: number;
+  }> {
+    const conditions: string[] = [];
+    const params: unknown[] = [];
+    let pIdx = 1;
+
+    if (options?.bank) {
+      conditions.push(`o.bank = $${pIdx++}`);
+      params.push(options.bank.toLowerCase());
+    }
+    if (options?.search) {
+      conditions.push(
+        `(b.branch_name ILIKE $${pIdx} OR b.branch_address ILIKE $${pIdx} OR o.merchant_name ILIKE $${pIdx} OR o.title ILIKE $${pIdx})`
+      );
+      params.push(`%${options.search}%`);
+      pIdx++;
+    }
+
+    const whereSql = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+    const limit = Math.min(Math.max(options?.limit ?? 100, 1), 500);
+    const offset = Math.max(options?.offset ?? 0, 0);
+
+    const [rows, countRes] = await Promise.all([
+      pool.query(
+        `SELECT
+          b.id::text AS id,
+          b.offer_id::text AS offer_id,
+          o.bank,
+          o.title AS offer_title,
+          COALESCE(o.canonical_merchant, o.merchant_name) AS merchant_name,
+          o.db_status,
+          o.location_scope,
+          b.branch_name,
+          b.branch_address,
+          b.lat,
+          b.lng,
+          o.updated_at
+        FROM offer_branches b
+        INNER JOIN offers o ON o.id = b.offer_id
+        ${whereSql}
+        ORDER BY o.updated_at DESC, b.id ASC
+        LIMIT $${pIdx++}::int OFFSET $${pIdx}::int`,
+        [...params, limit, offset]
+      ),
+      pool.query<{ count: string }>(
+        `SELECT COUNT(*)::text AS count
+         FROM offer_branches b
+         INNER JOIN offers o ON o.id = b.offer_id
+         ${whereSql}`,
+        params
+      ),
+    ]);
+
+    return {
+      items: rows.rows,
+      total: parseInt(countRes.rows[0]?.count ?? '0', 10),
+    };
+  }
+
+  /**
+   * Operator location-scope / manual pin override for an offer.
+   * Never mutates `raw_offer`. Clears false-precision pins for unpinnable scopes.
+   */
+  public async updateOfferLocationScope(
+    offerId: string,
+    input: {
+      locationScope: string;
+      merchantLocation?: string | null;
+      lat?: number | null;
+      lng?: number | null;
+      branchName?: string | null;
+      branchAddress?: string | null;
+      clearPins?: boolean;
+    }
+  ): Promise<{ id: string; location_scope: string; geo_status: string } | null> {
+    const scope = input.locationScope.toUpperCase();
+    const unpinnable = new Set(['ONLINE', 'NATIONWIDE', 'SELECTED_OUTLETS', 'UNRESOLVED']);
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      if (unpinnable.has(scope) || input.clearPins) {
+        const geoStatus = scope === 'UNRESOLVED' ? 'unresolved' : 'resolved';
+        const res = await client.query<{ id: string; location_scope: string; geo_status: string }>(
+          `UPDATE offers
+           SET location_scope = $1,
+               geo_status = $2,
+               geo_locations = '[]'::jsonb,
+               geom = NULL,
+               merchant_location = CASE WHEN $3::boolean THEN $4 ELSE merchant_location END,
+               updated_at = NOW()
+           WHERE id::text = $5 OR unique_id = $5
+           RETURNING id, location_scope, geo_status`,
+          [
+            scope,
+            geoStatus,
+            input.merchantLocation !== undefined,
+            input.merchantLocation ?? null,
+            offerId,
+          ]
+        );
+        if (res.rows.length === 0) {
+          await client.query('ROLLBACK');
+          return null;
+        }
+        await client.query(`DELETE FROM offer_branches WHERE offer_id = $1`, [res.rows[0].id]);
+        await client.query('COMMIT');
+        return res.rows[0];
+      }
+
+      // Physical scope with optional manual pin
+      if (typeof input.lat === 'number' && typeof input.lng === 'number' && Number.isFinite(input.lat) && Number.isFinite(input.lng)) {
+        const geoEntry = [
+          {
+            latitude: input.lat,
+            longitude: input.lng,
+            branchName: input.branchName || input.merchantLocation || 'Verified branch',
+            formattedAddress: input.branchAddress || input.merchantLocation || null,
+            source: 'operator_manual',
+            confirmed: true,
+            coordinateStatus: 'VERIFIED',
+          },
+        ];
+        const res = await client.query<{ id: string; location_scope: string; geo_status: string }>(
+          `UPDATE offers
+           SET location_scope = $1,
+               geo_status = 'resolved',
+               geo_locations = $2::jsonb,
+               geom = ST_SetSRID(ST_MakePoint($4, $3), 4326)::geography,
+               merchant_location = CASE WHEN $5::boolean THEN $6 ELSE merchant_location END,
+               updated_at = NOW()
+           WHERE id::text = $7 OR unique_id = $7
+           RETURNING id, location_scope, geo_status`,
+          [
+            scope,
+            JSON.stringify(geoEntry),
+            input.lat,
+            input.lng,
+            input.merchantLocation !== undefined,
+            input.merchantLocation ?? null,
+            offerId,
+          ]
+        );
+        if (res.rows.length === 0) {
+          await client.query('ROLLBACK');
+          return null;
+        }
+        const id = res.rows[0].id;
+        await client.query(`DELETE FROM offer_branches WHERE offer_id = $1`, [id]);
+        await client.query(
+          `INSERT INTO offer_branches (offer_id, branch_name, branch_address, lat, lng, geom)
+           VALUES ($1, $2, $3, $4, $5, ST_SetSRID(ST_MakePoint($5, $4), 4326)::geography)`,
+          [id, input.branchName || null, input.branchAddress || input.merchantLocation || null, input.lat, input.lng]
+        );
+        await client.query('COMMIT');
+        return res.rows[0];
+      }
+
+      // Physical scope update without coordinates
+      const res = await client.query<{ id: string; location_scope: string; geo_status: string }>(
+        `UPDATE offers
+         SET location_scope = $1,
+             merchant_location = CASE WHEN $2::boolean THEN $3 ELSE merchant_location END,
+             updated_at = NOW()
+         WHERE id::text = $4 OR unique_id = $4
+         RETURNING id, location_scope, geo_status`,
+        [
+          scope,
+          input.merchantLocation !== undefined,
+          input.merchantLocation ?? null,
+          offerId,
+        ]
+      );
+      if (res.rows.length === 0) {
+        await client.query('ROLLBACK');
+        return null;
+      }
+      await client.query('COMMIT');
+      return res.rows[0];
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
+    }
   }
 }
 

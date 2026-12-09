@@ -86,12 +86,18 @@ export class ValidationRepository {
 
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
-    const rows = await pool.query<{ id: string; bank: string; raw_offer: Record<string, unknown> }>(
+    const rows = await pool.query<{
+      id: string;
+      bank: string;
+      raw_offer: Record<string, unknown>;
+      manual_override: Record<string, unknown> | null;
+    }>(
       `SELECT id, bank, COALESCE(pending_candidate,
          (SELECT changes_json->'publishedCandidate' FROM offer_review_history
           WHERE offer_id = offers.id AND action = 'published'
             AND changes_json ? 'publishedCandidate'
-          ORDER BY created_at DESC, id DESC LIMIT 1), raw_offer) AS raw_offer
+          ORDER BY created_at DESC, id DESC LIMIT 1), raw_offer) AS raw_offer,
+         manual_override
        FROM offers ${where} LIMIT 5000`,
       params
     );

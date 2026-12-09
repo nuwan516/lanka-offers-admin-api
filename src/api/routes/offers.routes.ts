@@ -24,7 +24,7 @@ const REVIEW_ACTIONS: OfferReviewAction[] = [
   'APPROVE', 'APPROVE_WITH_CORRECTIONS', 'REJECT', 'SEND_BACK', 'DISABLE', 'PUBLISH', 'UNPUBLISH',
 ];
 
-const BULK_ACTIONS: OfferReviewAction[] = ['APPROVE', 'REJECT'];
+const BULK_ACTIONS: OfferReviewAction[] = ['APPROVE', 'REJECT', 'UNPUBLISH', 'DISABLE'];
 
 router.get('/offers', async (req: Request, res: Response) => {
   const {

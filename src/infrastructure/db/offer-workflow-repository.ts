@@ -122,9 +122,9 @@ export async function bulkTransitionOffers(
   reason: string | null = null,
   expectedUpdatedAtById?: Record<string, string>,
 ): Promise<BulkTransitionResult> {
-  const allowed: OfferReviewAction[] = ['APPROVE', 'REJECT'];
+  const allowed: OfferReviewAction[] = ['APPROVE', 'REJECT', 'UNPUBLISH', 'DISABLE'];
   if (!allowed.includes(action)) {
-    throw new WorkflowError(`Bulk transition only supports APPROVE or REJECT (got ${action})`);
+    throw new WorkflowError(`Bulk transition only supports APPROVE, REJECT, UNPUBLISH, or DISABLE (got ${action})`);
   }
 
   const uniqueIds = [...new Set(offerIds.map(String).filter(Boolean))];

@@ -163,7 +163,23 @@ router.post('/revalidate', async (req: Request, res: Response) => {
 
   for (const row of rows) {
     try {
-      const offerData: Record<string, unknown> = row.raw_offer ?? {};
+      const baseData: Record<string, unknown> = JSON.parse(JSON.stringify(row.raw_offer ?? {}));
+      // Apply saved manual overrides so operator corrections are reflected during re-validation.
+      if (row.manual_override && typeof row.manual_override === 'object') {
+        for (const [dotPath, val] of Object.entries(row.manual_override)) {
+          const parts = dotPath.split('.');
+          let cur: Record<string, unknown> = baseData;
+          for (let i = 0; i < parts.length - 1; i++) {
+            const next = cur[parts[i]];
+            if (!next || typeof next !== 'object' || Array.isArray(next)) {
+              cur[parts[i]] = {};
+            }
+            cur = cur[parts[i]] as Record<string, unknown>;
+          }
+          cur[parts[parts.length - 1]] = val;
+        }
+      }
+      const offerData = baseData;
       const offerBank: string = (offerData.source as string) ?? row.bank ?? '';
       const ruleErrors: Array<{ field: string; message: string; severity: string }> = [];
       const ruleWarnings: Array<{ field: string; message: string; severity: string }> = [];

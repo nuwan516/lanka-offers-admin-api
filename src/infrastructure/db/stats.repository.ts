@@ -80,7 +80,13 @@ export class StatsRepository {
           COUNT(DISTINCT bank) AS banks_with_data,
           COUNT(*) FILTER (WHERE db_status IN ('DISCOVERED', 'PENDING_REVIEW', 'REVIEW_REQUIRED') OR pending_candidate IS NOT NULL) AS pending_review,
           COUNT(*) FILTER (WHERE db_status = 'APPROVED') AS pending_sync,
-          COUNT(*) FILTER (WHERE geo_status = 'unresolved' OR ((geo_locations IS NULL OR geo_locations = '[]'::jsonb) AND merchant_location IS NOT NULL)) AS unresolved_geo
+          COUNT(*) FILTER (
+            WHERE COALESCE(location_scope, 'UNRESOLVED') NOT IN ('ONLINE', 'NATIONWIDE', 'SELECTED_OUTLETS')
+              AND (
+                geo_status IN ('unresolved', 'quota_blocked')
+                OR ((geo_locations IS NULL OR geo_locations = '[]'::jsonb) AND merchant_location IS NOT NULL)
+              )
+          ) AS unresolved_geo
         FROM offers
       `),
       pool.query(`
