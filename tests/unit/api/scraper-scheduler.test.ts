@@ -99,7 +99,7 @@ describe('ScraperScheduler — Safe Orchestration & Scheduling', () => {
     expect(jobManager.startScrapeJob).toHaveBeenCalledWith('hnb', expect.objectContaining({
       cache: true,
       concurrency: 3,
-      timeoutMs: 10 * 60 * 1000,
+      timeoutMs: 15 * 60 * 1000,
     }));
   });
 

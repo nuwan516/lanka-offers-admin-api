@@ -74,7 +74,7 @@ export const DEFAULT_BANK_SCHEDULES: ScheduleEntry[] = [
     cron: '0 6 * * *',
     description: 'Daily JSON-API scrape at 06:00',
     enabled: false,
-    timeoutMs: 10 * 60 * 1000, // 10 min
+    timeoutMs: 15 * 60 * 1000, // 15 min (1,300+ offers)
     lastRun: null,
     nextRun: null,
     lastStatus: 'idle',

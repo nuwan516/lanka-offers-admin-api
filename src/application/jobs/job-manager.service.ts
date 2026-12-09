@@ -156,10 +156,11 @@ export class JobManager {
       args.push(`--max-categories=${Math.floor(options.maxCategories)}`);
     }
 
+    const defaultTimeoutMs = b === 'all' ? 60 * 60 * 1000 : 25 * 60 * 1000;
     const timeoutMs =
       typeof options.timeoutMs === 'number' && options.timeoutMs > 0
         ? options.timeoutMs
-        : Number(process.env.SCRAPER_JOB_TIMEOUT_MS) || 15 * 60 * 1000; // configurable via SCRAPER_JOB_TIMEOUT_MS with 15m default
+        : Number(process.env.SCRAPER_JOB_TIMEOUT_MS) || defaultTimeoutMs;
 
     // Dry-run must not take a durable DB lease — that would block authorized scrapes.
     // Authorized: lease before spawn so the child never races unfenced writes.

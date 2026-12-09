@@ -406,9 +406,75 @@ export async function scrapeBank(bankName: BankName, opts: CliOptions): Promise<
     );
   } else if (runId) {
     if (offers.length > 0) {
-      const imageService = new ImageAcquisitionService();
-      const imageQueue = [...offers];
-      const imageWorkers = Array.from({ length: Math.min(4, imageQueue.length) }, async () => {
+      // Preload already-verified images for this bank in 1 query so unchanged image URLs
+      // skip redundant HTTP downloads (saves 5-10 min on large banks like HNB with 1,300+ offers).
+      const verifiedImagesByUniqueId = new Map<string, {
+        sourceUrl: string;
+        storageKey: string;
+        contentHash: string;
+        mimeType: 'image/jpeg' | 'image/png' | 'image/gif' | 'image/webp';
+        sizeBytes: number;
+        width?: number;
+        height?: number;
+        verifiedAt: string;
+      }>();
+      try {
+        const imgRows = await pool.query<{
+          unique_id: string;
+          image_url: string;
+          image_storage_key: string;
+          image_content_hash: string;
+          image_mime_type: string;
+          image_size_bytes: number;
+          image_width: number | null;
+          image_height: number | null;
+          image_verified_at: Date | string | null;
+        }>(
+          `SELECT unique_id, image_url, image_storage_key, image_content_hash,
+                  image_mime_type, image_size_bytes, image_width, image_height, image_verified_at
+           FROM offers
+           WHERE LOWER(bank) = LOWER($1)
+             AND image_verification_status = 'VERIFIED'
+             AND image_url IS NOT NULL
+             AND image_storage_key IS NOT NULL
+             AND image_content_hash IS NOT NULL`,
+          [bankName],
+        );
+        for (const r of imgRows.rows) {
+          verifiedImagesByUniqueId.set(r.unique_id, {
+            sourceUrl: r.image_url,
+            storageKey: r.image_storage_key,
+            contentHash: r.image_content_hash,
+            mimeType: (r.image_mime_type || 'image/jpeg') as 'image/jpeg' | 'image/png' | 'image/gif' | 'image/webp',
+            sizeBytes: Number(r.image_size_bytes) || 0,
+            width: r.image_width ?? undefined,
+            height: r.image_height ?? undefined,
+            verifiedAt: r.image_verified_at ? new Date(r.image_verified_at).toISOString() : new Date().toISOString(),
+          });
+        }
+      } catch (e) {
+        logger.warn('Images', `Could not preload verified image cache: ${e instanceof Error ? e.message : e}`);
+      }
+
+      const imageService = new ImageAcquisitionService({ timeoutMs: 6_000 });
+      const imageQueue: Offer[] = [];
+      let imagesReused = 0;
+      for (const candidate of offers) {
+        const src = getOfferImageSource(candidate)?.trim();
+        const cached = verifiedImagesByUniqueId.get(candidate.uniqueId);
+        if (src && cached && cached.sourceUrl.trim() === src) {
+          candidate.verifiedImage = cached;
+          candidate.imageVerificationStatus = 'VERIFIED';
+          imagesReused++;
+        } else {
+          imageQueue.push(candidate);
+        }
+      }
+      if (imagesReused > 0) {
+        logger.info('Images', `Reused ${imagesReused}/${offers.length} already-verified images; fetching ${imageQueue.length} remaining`);
+      }
+
+      const imageWorkers = Array.from({ length: Math.min(10, imageQueue.length) }, async () => {
         while (imageQueue.length > 0) {
           const candidate = imageQueue.shift();
           if (!candidate) break;
@@ -422,7 +488,7 @@ export async function scrapeBank(bankName: BankName, opts: CliOptions): Promise<
       });
       await Promise.all(imageWorkers);
 
-      logger.info('DB', `Persisting ${offers.length} offers to Neon…`);
+      logger.info('DB', `Persisting ${offers.length} offers to Neon (8 concurrent workers)…`);
       // One narrow same-bank preload for duplicate scoring (avoids N lookups).
       const duplicatePolicy = getDuplicatePolicyConfig();
       const bankCandidates = await loadBankCandidates(
@@ -434,102 +500,101 @@ export async function scrapeBank(bankName: BankName, opts: CliOptions): Promise<
         dbErrors = 0,
         validationWrites = 0,
         duplicatesFlagged = 0;
-      for (const offer of offers) {
-        try {
-          const report = reportsById.get(offer.uniqueId);
-          let lifecycleStatus: OfferLifecycleStatus = 'REVIEW_REQUIRED';
+      const persistQueue = [...offers];
+      const persistWorkers = Array.from({ length: Math.min(8, persistQueue.length) }, async () => {
+        while (persistQueue.length > 0) {
+          const offer = persistQueue.shift();
+          if (!offer) break;
+          try {
+            const report = reportsById.get(offer.uniqueId);
+            let lifecycleStatus: OfferLifecycleStatus = 'REVIEW_REQUIRED';
 
-          if (report?.unifiedValidation) {
-            const uStatus = report.unifiedValidation.qualityGate.status;
-            if (uStatus === 'VALIDATED') {
-              lifecycleStatus = 'APPROVED';
-            } else if (uStatus === 'EXPIRED') {
-              lifecycleStatus = 'EXPIRED';
-            } else if (uStatus === 'INVALID') {
-              lifecycleStatus = 'REJECTED';
-            } else {
-              lifecycleStatus = 'REVIEW_REQUIRED';
-            }
-          } else {
-            const quality = decideOfferQuality({
-              ruleValid: report?.ruleValidation.valid ?? true,
-              ruleErrorCount: report?.ruleValidation.errors.length ?? 0,
-              ruleWarningCount: report?.ruleValidation.warnings.length ?? 0,
-              llmScore: report?.llmValidation?.extractionScore ?? null,
-              llmValid: report?.llmValidation?.isValidOffer ?? null,
-              llmStatus: report?.llmValidation?.issues.includes('BUDGET_BLOCKED')
-                ? 'skipped_budget'
-                : report?.llmValidation?.issues.includes('LLM_VALIDATION_FAILED')
-                  ? 'review_required'
-                  : report?.llmValidation
-                    ? 'validated'
-                    : null,
-            });
-            lifecycleStatus =
-              quality === 'AUTO_APPROVE' ? 'APPROVED' : quality === 'REJECT' ? 'REJECTED' : 'REVIEW_REQUIRED';
-          }
-
-          const stagedOffer = report?.unifiedValidation?.effectiveOffer ?? offer;
-          const rawOffer = offer;
-          const result = await upsertOffer(stagedOffer, runId, { lifecycleStatus }, fencingToken, rawOffer);
-          if (result.isNew) dbNew++;
-          else if (result.isChanged) dbChanged++;
-          else dbUnchanged++;
-
-          if (report) {
-            // Zero-cost control: skip the validation_reports write (and the
-            // offers UPDATE it triggers) when nothing new was actually
-            // computed this run — i.e. content didn't change AND the LLM
-            // result (if any) was reused rather than freshly called.
-            const freshLlmCall = Boolean(report.llmValidation) && !report.llmReused;
-            const shouldPersistValidation = result.status !== 'UNCHANGED' || freshLlmCall;
-            if (shouldPersistValidation) {
-              const llmStatus = !report.llmValidation
-                ? null
-                : report.llmValidation.issues.includes('BUDGET_BLOCKED')
-                  ? 'skipped_budget'
-                  : report.llmValidation.issues.includes('LLM_VALIDATION_FAILED')
-                    ? 'review_required'
-                    : report.llmReused
-                      ? 'reused'
-                      : 'validated';
-              await saveValidationReportDb(
-                result.id,
-                offer.uniqueId,
-                runId,
-                report,
-                {
-                  contentHash: offer.contentHash,
-                  promptVersion: costConfig.llm.promptVersion,
-                  validatorVersion: costConfig.llm.validatorVersion,
-                  status: llmStatus ?? 'not_run',
-                },
-                result.staged,
-                fencingToken,
-              );
-              validationWrites++;
-            }
-          }
-
-          // Duplicate detection: deterministic, DB-only, no LLM/geo calls.
-          // Only worth running when something actually changed this scrape —
-          // an UNCHANGED offer can't have created a new duplicate.
-          if (shouldRunDuplicateDetection(result.status)) {
-            try {
-              const dup = await detectAndRecordDuplicates(result.id, offer, bankName, fencingToken, bankCandidates);
-              if (dup.flagged) {
-                await flagOfferAsDuplicate(result.id, result.staged, 'scrape', fencingToken);
-                duplicatesFlagged++;
+            if (report?.unifiedValidation) {
+              const uStatus = report.unifiedValidation.qualityGate.status;
+              if (uStatus === 'VALIDATED') {
+                lifecycleStatus = 'APPROVED';
+              } else if (uStatus === 'EXPIRED') {
+                lifecycleStatus = 'EXPIRED';
+              } else if (uStatus === 'INVALID') {
+                lifecycleStatus = 'REJECTED';
+              } else {
+                lifecycleStatus = 'REVIEW_REQUIRED';
               }
-            } catch (e) {
-              logger.warn('Duplicate', `Detection failed for ${offer.uniqueId}: ${e instanceof Error ? e.message : e}`);
+            } else {
+              const quality = decideOfferQuality({
+                ruleValid: report?.ruleValidation.valid ?? true,
+                ruleErrorCount: report?.ruleValidation.errors.length ?? 0,
+                ruleWarningCount: report?.ruleValidation.warnings.length ?? 0,
+                llmScore: report?.llmValidation?.extractionScore ?? null,
+                llmValid: report?.llmValidation?.isValidOffer ?? null,
+                llmStatus: report?.llmValidation?.issues.includes('BUDGET_BLOCKED')
+                  ? 'skipped_budget'
+                  : report?.llmValidation?.issues.includes('LLM_VALIDATION_FAILED')
+                    ? 'review_required'
+                    : report?.llmValidation
+                      ? 'validated'
+                      : null,
+              });
+              lifecycleStatus =
+                quality === 'AUTO_APPROVE' ? 'APPROVED' : quality === 'REJECT' ? 'REJECTED' : 'REVIEW_REQUIRED';
             }
+
+            const stagedOffer = report?.unifiedValidation?.effectiveOffer ?? offer;
+            const rawOffer = offer;
+            const result = await upsertOffer(stagedOffer, runId, { lifecycleStatus }, fencingToken, rawOffer);
+            if (result.isNew) dbNew++;
+            else if (result.isChanged) dbChanged++;
+            else dbUnchanged++;
+
+            if (report) {
+              const freshLlmCall = Boolean(report.llmValidation) && !report.llmReused;
+              const shouldPersistValidation = result.status !== 'UNCHANGED' || freshLlmCall;
+              if (shouldPersistValidation) {
+                const llmStatus = !report.llmValidation
+                  ? null
+                  : report.llmValidation.issues.includes('BUDGET_BLOCKED')
+                    ? 'skipped_budget'
+                    : report.llmValidation.issues.includes('LLM_VALIDATION_FAILED')
+                      ? 'review_required'
+                      : report.llmReused
+                        ? 'reused'
+                        : 'validated';
+                await saveValidationReportDb(
+                  result.id,
+                  offer.uniqueId,
+                  runId,
+                  report,
+                  {
+                    contentHash: offer.contentHash,
+                    promptVersion: costConfig.llm.promptVersion,
+                    validatorVersion: costConfig.llm.validatorVersion,
+                    status: llmStatus ?? 'not_run',
+                  },
+                  result.staged,
+                  fencingToken,
+                );
+                validationWrites++;
+              }
+            }
+
+            if (shouldRunDuplicateDetection(result.status)) {
+              try {
+                const dup = await detectAndRecordDuplicates(result.id, offer, bankName, fencingToken, bankCandidates);
+                if (dup.flagged) {
+                  await flagOfferAsDuplicate(result.id, result.staged, 'scrape', fencingToken);
+                  duplicatesFlagged++;
+                }
+              } catch (e) {
+                logger.warn('Duplicate', `Detection failed for ${offer.uniqueId}: ${e instanceof Error ? e.message : e}`);
+              }
+            }
+          } catch (e) {
+            dbErrors++;
+            logger.warn('DB', `Failed to upsert offer ${offer.uniqueId}: ${e instanceof Error ? e.message : e}`);
           }
-        } catch (e) {
-          dbErrors++;
-          logger.warn('DB', `Failed to upsert offer ${offer.uniqueId}: ${e instanceof Error ? e.message : e}`);
         }
-      }
+      });
+      await Promise.all(persistWorkers);
       logger.info(
         'DB',
         `Validation state written for ${validationWrites}/${offers.length} offers (rest reused unchanged state).`,
