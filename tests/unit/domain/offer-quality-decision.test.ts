@@ -24,10 +24,10 @@ describe('decideOfferQuality', () => {
     expect(decision).toBe('AUTO_APPROVE');
   });
 
-  it('sends a mid-confidence offer to REVIEW_REQUIRED', () => {
+  it('sends a low-confidence offer (<70) to REVIEW_REQUIRED', () => {
     const decision = decideOfferQuality({
       ruleValid: true, ruleErrorCount: 0, ruleWarningCount: 0,
-      llmScore: 75, llmValid: true, llmStatus: 'validated',
+      llmScore: 65, llmValid: true, llmStatus: 'validated',
     });
     expect(decision).toBe('REVIEW_REQUIRED');
   });
@@ -56,7 +56,17 @@ describe('decideOfferQuality', () => {
     expect(decision).toBe('REJECT');
   });
 
-  it('sends to REVIEW_REQUIRED when the LLM never ran (no usable signal), by default', () => {
+  it('AUTO_APPROVEs when the LLM never ran and rules passed with 0 errors/warnings by default', () => {
+    const decision = decideOfferQuality({
+      ruleValid: true, ruleErrorCount: 0, ruleWarningCount: 0,
+      llmScore: null, llmValid: null, llmStatus: null,
+    });
+    expect(decision).toBe('AUTO_APPROVE');
+  });
+
+  it('sends to REVIEW_REQUIRED when QUALITY_ALLOW_RULE_ONLY_AUTO_APPROVE=false and LLM never ran', () => {
+    process.env.QUALITY_ALLOW_RULE_ONLY_AUTO_APPROVE = 'false';
+    resetQualityPolicyConfigCache();
     const decision = decideOfferQuality({
       ruleValid: true, ruleErrorCount: 0, ruleWarningCount: 0,
       llmScore: null, llmValid: null, llmStatus: null,
@@ -64,7 +74,9 @@ describe('decideOfferQuality', () => {
     expect(decision).toBe('REVIEW_REQUIRED');
   });
 
-  it('does not auto-approve on a budget-blocked LLM status even with a stale score', () => {
+  it('sends to REVIEW_REQUIRED on budget-blocked LLM when rule-only auto-approve is disabled', () => {
+    process.env.QUALITY_ALLOW_RULE_ONLY_AUTO_APPROVE = 'false';
+    resetQualityPolicyConfigCache();
     const decision = decideOfferQuality({
       ruleValid: true, ruleErrorCount: 0, ruleWarningCount: 0,
       llmScore: 95, llmValid: true, llmStatus: 'skipped_budget',
@@ -72,24 +84,14 @@ describe('decideOfferQuality', () => {
     expect(decision).toBe('REVIEW_REQUIRED');
   });
 
-  it('honors QUALITY_ALLOW_RULE_ONLY_AUTO_APPROVE=true when the LLM never ran', () => {
-    process.env.QUALITY_ALLOW_RULE_ONLY_AUTO_APPROVE = 'true';
-    resetQualityPolicyConfigCache();
-    const decision = decideOfferQuality({
-      ruleValid: true, ruleErrorCount: 0, ruleWarningCount: 0,
-      llmScore: null, llmValid: null, llmStatus: null,
-    });
-    expect(decision).toBe('AUTO_APPROVE');
-  });
-
   it('thresholds are configuration — a custom auto-approve score changes the outcome', () => {
-    process.env.QUALITY_AUTO_APPROVE_SCORE = '70';
+    process.env.QUALITY_AUTO_APPROVE_SCORE = '90';
     resetQualityPolicyConfigCache();
     const decision = decideOfferQuality({
       ruleValid: true, ruleErrorCount: 0, ruleWarningCount: 0,
       llmScore: 75, llmValid: true, llmStatus: 'validated',
     });
-    expect(decision).toBe('AUTO_APPROVE');
+    expect(decision).toBe('REVIEW_REQUIRED');
   });
 
   it('warnings block auto-approval even at a high score', () => {

@@ -154,14 +154,14 @@ function extractMerchant(plainText: string, title: string): Merchant {
 
     let location: string | null = null;
     const locMatch = plainText.match(
-        /Locations?\s*:\s*([^\n]+?)(?=\s*(?:Website|Special|General|HNB\s+INSTALLMENT|Additional|Contact|$))/i,
+        /Locations?\s*:\s*([^\n]+?)(?=\s*(?:Eligibility\s*:|Website\s*:|Specia\w*\s+Terms|Terms\s*(?:&|and)\s*Conditions|Special|General\s+Terms|HNB\s+INSTALLMENT|Additional|Contact\s*:|Period\s*:|Offer\s*:|Card\s*Type\s*:|$))/i,
     );
     if (locMatch) {
         location = locMatch[1]
             .trim()
             .replace(/^[\s\u200B\uFEFF]+|[\s\u200B\uFEFF]+$/g, '')
-            .replace(/\s*Website\s*:.*$/i, '')
-            .trim();
+            .replace(/\s*(?:Eligibility|Website|Specia\w*\s+Terms|HNB\s+INSTALLMENT|General\s+Terms|Terms\s*(?:&|and)\s*Conditions)\s*:?.*$/i, '')
+            .trim() || null;
     } else if (addresses.length > 0) {
         const addrCandidate = addresses[0].split(',')[0].trim();
         if (addrCandidate.toLowerCase() !== name.toLowerCase() && addrCandidate.toLowerCase() !== title.toLowerCase()) {

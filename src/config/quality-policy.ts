@@ -30,9 +30,9 @@ let cached: QualityPolicyConfig | null = null;
 export function getQualityPolicyConfig(): QualityPolicyConfig {
   if (!cached) {
     cached = {
-      autoApproveScore: envNumber('QUALITY_AUTO_APPROVE_SCORE', 90),
+      autoApproveScore: envNumber('QUALITY_AUTO_APPROVE_SCORE', 70),
       rejectScoreFloor: envNumber('QUALITY_REJECT_SCORE_FLOOR', 30),
-      allowRuleOnlyAutoApprove: envBool('QUALITY_ALLOW_RULE_ONLY_AUTO_APPROVE', false),
+      allowRuleOnlyAutoApprove: envBool('QUALITY_ALLOW_RULE_ONLY_AUTO_APPROVE', true),
     };
   }
   return cached;

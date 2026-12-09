@@ -137,4 +137,26 @@ describe('parseHNBDetail — real modal structures', () => {
         expect(offer).not.toBeNull();
         expect(offer!.transactionRange.min).toBe(10000);
     });
+
+    it('strips Eligibility, Website, and Specia Terms from Location line', () => {
+        const resp = detail({
+            id: '9007',
+            title: '25% off at Keells',
+            content:
+                '<p>Merchant: Keells</p>' +
+                '<p>Location: All outlets Eligibility : HNB Credit Cards</p>',
+        });
+        const offer = parseHNBDetail('9007', resp, 'Supermarkets', 2);
+        expect(offer!.merchant.location).toBe('All outlets');
+
+        const resp2 = detail({
+            id: '9008',
+            title: '20% off @ Maalu by Fresh Harvest',
+            content:
+                '<p>Merchant: Maalu by Fresh Harvest</p>' +
+                '<p>Location: Borella Website: www.freshharvests.com Specia Terms and Conditions: Valid on food.</p>',
+        });
+        const offer2 = parseHNBDetail('9008', resp2, 'Dining', 3);
+        expect(offer2!.merchant.location).toBe('Borella');
+    });
 });

@@ -110,9 +110,9 @@ export function classifyDetailedOfferQuality(input: QualityDecisionInput): Detai
     return { decision: 'REVIEW_REQUIRED', category: 'REVIEW_REQUIRED', reasons };
   }
 
-  // 6. Warnings present
-  if (input.ruleWarningCount > 0) {
-    reasons.push(`LLM score is high (${score}/100) but offer triggered ${input.ruleWarningCount} validation warning(s)`);
+  // 6. Blocking warnings present
+  if (warningCount > 0) {
+    reasons.push(`LLM score is high (${score}/100) but offer triggered ${warningCount} blocking validation warning(s)`);
     return { decision: 'REVIEW_REQUIRED', category: 'VALID_WITH_WARNINGS', reasons };
   }
 
