@@ -34,7 +34,7 @@ export async function assertActiveLease(
   if (!fencingToken) return;
   const res = await client.query(
     `SELECT 1 FROM scraper_leases
-     WHERE bank = $1
+     WHERE (bank = $1 OR bank = 'all')
        AND job_id = $2
        AND lease_generation = $3
        AND released_at IS NULL

@@ -113,6 +113,7 @@ router.get('/scrape/status', (_req: Request, res: Response) => {
   res.json({
     active: jobManager.getActiveJobs(),
     activeGeo: jobManager.getActiveGeoJobs(),
+    recentOutcomes: jobManager.getRecentOutcomes(),
   });
 });
 

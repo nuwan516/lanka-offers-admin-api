@@ -38,10 +38,34 @@ export const VALID_BANKS = [
 const MAX_PARALLEL_SCRAPES = 3;
 const LEASE_HEARTBEAT_INTERVAL_MS = 30 * 1000; // 30s heartbeat renewal
 
+export interface RecentJobOutcome {
+  kind: 'scrape' | 'geocode';
+  bank: string;
+  pid: number;
+  startedAt: string;
+  finishedAt: string;
+  exitCode: number | null;
+  success: boolean;
+  dryRun?: boolean;
+  lastOutput?: string;
+}
+
 export class JobManager {
   private activeJobs = new Map<string, ActiveJob>();
   private activeGeoJobs = new Map<string, { pid: number; bank: string; startedAt: string; child: ChildProcess }>();
+  private recentOutcomes: RecentJobOutcome[] = [];
   private projectRoot = path.resolve(__dirname, '..', '..', '..');
+
+  private recordOutcome(outcome: RecentJobOutcome): void {
+    this.recentOutcomes.unshift(outcome);
+    if (this.recentOutcomes.length > 15) {
+      this.recentOutcomes.length = 15;
+    }
+  }
+
+  public getRecentOutcomes(): RecentJobOutcome[] {
+    return [...this.recentOutcomes];
+  }
 
   /**
    * Optional completion callback for scheduler or orchestration subscribers.
@@ -159,10 +183,21 @@ export class JobManager {
         JOB_ID: jobId,
         ...(leaseGeneration != null ? { LEASE_GENERATION: String(leaseGeneration) } : {}),
       },
-      stdio: 'ignore',
+      stdio: ['ignore', 'pipe', 'pipe'],
       shell: true,
       detached: true,
     });
+
+    const tailLines: string[] = [];
+    const captureLine = (chunk: Buffer) => {
+      const lines = chunk.toString('utf8').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      for (const l of lines) {
+        tailLines.push(l);
+        if (tailLines.length > 20) tailLines.shift();
+      }
+    };
+    child.stdout?.on('data', captureLine);
+    child.stderr?.on('data', captureLine);
 
     if (!child.pid) {
       if (leaseGeneration != null) {
@@ -206,6 +241,21 @@ export class JobManager {
         await this.releaseDistributedLease(b, jobId, job.leaseGeneration).catch(() => {});
       }
       console.log(`[JobManager] Scraper for ${b} exited with code ${code}`);
+      const lastOutput = tailLines.slice(-3).join(' | ') || undefined;
+      if (code !== 0 && lastOutput) {
+        console.error(`[JobManager] Scraper ${b} stderr/out: ${lastOutput}`);
+      }
+      this.recordOutcome({
+        kind: 'scrape',
+        bank: b,
+        pid: job.pid,
+        startedAt: job.startedAt,
+        finishedAt: new Date().toISOString(),
+        exitCode: code,
+        success: code === 0,
+        dryRun: options.dryRun === true,
+        lastOutput,
+      });
 
       // A dry-run writes no scrape_runs row, so the latest row would be an earlier
       // real run; and it must never count as a scheduled run for retry bookkeeping.
@@ -388,14 +438,24 @@ export class JobManager {
       throw new Error(`Geocode job for ${b} is already running`);
     }
 
-    const scriptName = `geo:${geoBank}`;
-    const child = spawn('npm', ['run', scriptName, '--', '--stats'], {
+    const child = spawn('npm', ['run', 'geo', '--', `--bank=${geoBank}`, '--stats'], {
       cwd: this.projectRoot,
       env: { ...process.env },
-      stdio: 'ignore',
+      stdio: ['ignore', 'pipe', 'pipe'],
       shell: true,
       detached: true,
     });
+
+    const geoTail: string[] = [];
+    const captureGeo = (chunk: Buffer) => {
+      const lines = chunk.toString('utf8').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      for (const l of lines) {
+        geoTail.push(l);
+        if (geoTail.length > 20) geoTail.shift();
+      }
+    };
+    child.stdout?.on('data', captureGeo);
+    child.stderr?.on('data', captureGeo);
 
     if (!child.pid) {
       throw new Error('Failed to spawn geocoder process');
@@ -406,7 +466,21 @@ export class JobManager {
 
     child.on('close', (code) => {
       this.activeGeoJobs.delete(b);
+      const lastOutput = geoTail.slice(-3).join(' | ') || undefined;
       console.log(`[JobManager] Geocoder for ${b} exited with code ${code}`);
+      if (code !== 0 && lastOutput) {
+        console.error(`[JobManager] Geocoder ${b} stderr/out: ${lastOutput}`);
+      }
+      this.recordOutcome({
+        kind: 'geocode',
+        bank: b,
+        pid: job.pid,
+        startedAt: job.startedAt,
+        finishedAt: new Date().toISOString(),
+        exitCode: code,
+        success: code === 0,
+        lastOutput,
+      });
     });
 
     child.on('error', (err) => {

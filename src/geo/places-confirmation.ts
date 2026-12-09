@@ -44,7 +44,31 @@ const SRI_LANKA_BOUNDS = { minLat: 5.9, maxLat: 10.0, minLng: 79.5, maxLng: 82.0
 const STOPWORDS = new Set([
   'sri', 'lanka', 'the', 'and', 'hotel', 'hotels', 'restaurant', 'branch',
   'outlet', 'outlets', 'supermarket', 'store', 'stores', 'of', 'at', 'for',
+  'resort', 'resorts', 'villa', 'villas', 'luxury', 'boutique', 'beach',
+  'spa', 'pvt', 'ltd', 'limited', 'ceylon', 'group', 'holdings', 'cafe',
+  'kitchen', 'lounge', 'bistro', 'inn', 'suites', 'bungalow', 'estate',
+  'club', 'shop', 'mart', 'company', 'enterprises', 'international',
 ]);
+
+const CITY_SPELLING_ALIASES: Record<string, string> = {
+  udawalawe: 'udawalawa',
+  rathnapura: 'ratnapura',
+  kurunagala: 'kurunegala',
+  dehiwela: 'dehiwala',
+  nuwaraeliya: 'nuwara eliya',
+  anuradapura: 'anuradhapura',
+  trinco: 'trincomalee',
+  batti: 'batticaloa',
+  mt: 'mount',
+};
+
+function normalizeSriLankanText(text: string): string {
+  let out = text.toLowerCase().replace(/['’]/g, '');
+  for (const [alias, canonical] of Object.entries(CITY_SPELLING_ALIASES)) {
+    out = out.replace(new RegExp(`\\b${alias}\\b`, 'g'), canonical);
+  }
+  return out;
+}
 
 const CITIES_BY_LENGTH = [...SRI_LANKAN_CITIES].sort((a, b) => b.length - a.length);
 
@@ -64,7 +88,7 @@ function isCountryCentroid(lat: number, lng: number, types: string[]): boolean {
 
 function citiesIn(text: string): string[] {
   const found: string[] = [];
-  const lower = text.toLowerCase();
+  const lower = normalizeSriLankanText(text);
   for (const city of CITIES_BY_LENGTH) {
     const escaped = city.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     if (new RegExp(`\\b${escaped}\\b`, 'i').test(lower)) found.push(city);
@@ -73,11 +97,10 @@ function citiesIn(text: string): string[] {
 }
 
 function tokens(text: string): string[] {
-  return text
-    .toLowerCase()
+  return normalizeSriLankanText(text)
     .replace(/sri\s+lanka/g, ' ')
     .split(/[^a-z0-9]+/)
-    .filter((t) => t.length >= 4 && !STOPWORDS.has(t));
+    .filter((t) => t.length >= 3 && !STOPWORDS.has(t));
 }
 
 /**
