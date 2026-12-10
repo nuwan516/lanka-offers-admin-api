@@ -634,3 +634,16 @@ export class AddressEngine {
         return `${text}, ${this.country}`;
     }
 }
+
+/**
+ * Format the primary extracted address for display in `merchant.location`.
+ * Preserves full street addresses (e.g. "No 49/16, Iceland Building, Galle Road, Colombo 03")
+ * instead of truncating at the first comma (which turned street numbers into "No 49/16").
+ * Only strips the redundant trailing ", Sri Lanka" country suffix.
+ */
+export function formatPrimaryAddressLocation(addresses: string[]): string | null {
+    const first = addresses[0]?.trim();
+    if (!first) return null;
+    const cleaned = first.replace(/,\s*Sri\s+Lanka\s*$/i, '').trim();
+    return cleaned || null;
+}

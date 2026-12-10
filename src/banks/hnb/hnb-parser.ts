@@ -1,7 +1,7 @@
 import { Offer, OfferDetails, Merchant, CardEligibility, TransactionRange, InstallmentPlan, ImageInfo, PeriodType } from '@/domain/offers';
 import { getAddressRejectPatterns } from '@/banks/bank-rules-loader';
 import { parsePeriod } from '@/parsing/period/period-engine';
-import { AddressEngine } from '@/parsing/address/address-engine';
+import { AddressEngine, formatPrimaryAddressLocation } from '@/parsing/address/address-engine';
 import { stripHtml } from '@/parsing/text/html';
 import { applyRegexRule, applyKeywordRule, applyTransactionRule } from '@/banks/bank-rules-loader';
 import * as crypto from 'crypto';
@@ -163,8 +163,8 @@ function extractMerchant(plainText: string, title: string): Merchant {
             .replace(/\s*(?:Eligibility|Website|Specia\w*\s+Terms|HNB\s+INSTALLMENT|General\s+Terms|Terms\s*(?:&|and)\s*Conditions)\s*:?.*$/i, '')
             .trim() || null;
     } else if (addresses.length > 0) {
-        const addrCandidate = addresses[0].split(',')[0].trim();
-        if (addrCandidate.toLowerCase() !== name.toLowerCase() && addrCandidate.toLowerCase() !== title.toLowerCase()) {
+        const addrCandidate = formatPrimaryAddressLocation(addresses);
+        if (addrCandidate && addrCandidate.toLowerCase() !== name.toLowerCase() && addrCandidate.toLowerCase() !== title.toLowerCase()) {
             location = addrCandidate;
         }
     }

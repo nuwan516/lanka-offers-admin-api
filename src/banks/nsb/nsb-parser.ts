@@ -10,7 +10,7 @@ import {
 import { getAddressRejectPatterns } from '@/banks/bank-rules-loader';
 import { PeriodType } from '@/domain/offers';
 import { parsePeriod } from '@/parsing/period/period-engine';
-import { AddressEngine } from '@/parsing/address/address-engine';
+import { AddressEngine, formatPrimaryAddressLocation } from '@/parsing/address/address-engine';
 import { stableHash, stableOfferId } from '@/parsing/normalization/offer-normalizer';
 import { stripHtml } from '@/parsing/text/html';
 import { applyRegexRule, applyKeywordRule, applyTransactionRule } from '@/banks/bank-rules-loader';
@@ -64,7 +64,7 @@ export function parseNSBOffer(raw: NSBRawOffer): Offer | null {
   const image = listing.thumbnailUrl || detail?.images?.[0] || null;
   const logo: ImageInfo | null = image ? { url: ensureAbsolute(image), alt: title, type: 'logo' } : null;
 
-  let location: string | null = addresses[0]?.split(',')[0]?.trim() ?? null;
+  let location: string | null = formatPrimaryAddressLocation(addresses);
   if (location && (/^(?:mastercard|visa|credit|debit|all\s+cards?|cards?)$/i.test(location) || location.toLowerCase() === merchantName.toLowerCase() || location.toLowerCase() === title.toLowerCase())) {
     location = null;
   }

@@ -2,7 +2,7 @@ import * as cheerio from 'cheerio';
 import { HttpClient } from '@/infrastructure/http/http-client';
 import { BankCategory } from '@/config/banks';
 import { BOCRawOffer } from './boc-parser';
-import { AddressEngine } from '@/parsing/address/address-engine';
+import { AddressEngine, formatPrimaryAddressLocation } from '@/parsing/address/address-engine';
 
 const BASE_URL = 'https://www.boc.lk';
 
@@ -144,7 +144,7 @@ export class BOCFetcher {
       expirationDate: expirationDate || undefined,
       imageUrl: imageUrl || undefined,
       fullAddress,
-      location: location ?? (addresses[0]?.split(',')[0].trim() ?? null),
+      location: location ?? formatPrimaryAddressLocation(addresses),
       addresses,
       contactNumbers,
       description,

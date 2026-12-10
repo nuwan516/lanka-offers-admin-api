@@ -10,7 +10,7 @@ import {
 import { getAddressRejectPatterns } from '@/banks/bank-rules-loader';
 import { PeriodType } from '@/domain/offers';
 import { parsePeriod } from '@/parsing/period/period-engine';
-import { AddressEngine } from '@/parsing/address/address-engine';
+import { AddressEngine, formatPrimaryAddressLocation } from '@/parsing/address/address-engine';
 import { stableHash, stableOfferId } from '@/parsing/normalization/offer-normalizer';
 import { stripHtml } from '@/parsing/text/html';
 import { applyRegexRule, applyKeywordRule, applyTransactionRule } from '@/banks/bank-rules-loader';
@@ -58,7 +58,7 @@ export function parseNDBOffer(raw: NDBRawOffer): Offer | null {
 
   const merchant: Merchant = {
     name: merchantName || title,
-    location: addresses[0]?.split(',')[0]?.trim() ?? raw.location ?? null,
+    location: formatPrimaryAddressLocation(addresses) ?? raw.location ?? null,
     addresses,
     // Hotline field uses "." / "-" placeholders when there is no number
     phone: [...new Set([...(raw.phoneNumbers ?? []), raw.phone ?? ''].filter((p) => p.replace(/\D/g, '').length >= 7))],

@@ -9,7 +9,7 @@ import {
 } from '@/domain/offers';
 import { PeriodType } from '@/domain/offers';
 import { parsePeriod } from '@/parsing/period/period-engine';
-import { AddressEngine } from '@/parsing/address/address-engine';
+import { AddressEngine, formatPrimaryAddressLocation } from '@/parsing/address/address-engine';
 import { stableHash, stableOfferId } from '@/parsing/normalization/offer-normalizer';
 import { stripHtml } from '@/parsing/text/html';
 import { applyRegexRule, applyKeywordRule, applyTransactionRule } from '@/banks/bank-rules-loader';
@@ -73,7 +73,7 @@ export function parseComBankOffer(raw: ComBankRawOffer): Offer | null {
 
   const merchant: Merchant = {
     name: merchantName,
-    location: addresses[0]?.split(',')[0]?.trim() ?? null,
+    location: formatPrimaryAddressLocation(addresses),
     addresses,
     phone: extractPhones(description),
     email: [],

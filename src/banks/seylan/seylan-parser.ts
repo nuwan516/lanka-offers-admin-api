@@ -9,7 +9,7 @@ import {
 } from '@/domain/offers';
 import { PeriodType } from '@/domain/offers';
 import { parsePeriod } from '@/parsing/period/period-engine';
-import { AddressEngine } from '@/parsing/address/address-engine';
+import { AddressEngine, formatPrimaryAddressLocation } from '@/parsing/address/address-engine';
 import { stripHtml } from '@/parsing/text/html';
 import { stableHash, stableOfferId } from '@/parsing/normalization/offer-normalizer';
 import { applyRegexRule, applyKeywordRule, applyTransactionRule } from '@/banks/bank-rules-loader';
@@ -51,7 +51,7 @@ export function parseSeylanOffer(raw: SeylanRawOffer): Offer | null {
 
   const merchant: Merchant = {
     name: title,
-    location: addresses[0]?.split(',')[0]?.trim() ?? raw.address ?? null,
+    location: formatPrimaryAddressLocation(addresses) ?? raw.address ?? null,
     addresses,
     phone: raw.phone,
     email: [],
