@@ -511,12 +511,34 @@ export async function scrapeBank(bankName: BankName, opts: CliOptions): Promise<
 
             if (report?.unifiedValidation) {
               const uStatus = report.unifiedValidation.qualityGate.status;
+              const uReasons = report.unifiedValidation.qualityGate.reasons ?? [];
+              const onlyGeoPending =
+                uStatus === 'REVIEW_REQUIRED' &&
+                !report.unifiedValidation.duplicateAnalysis?.isDuplicate &&
+                (report.unifiedValidation.rejectedCorrections?.length ?? 0) === 0 &&
+                report.ruleValidation.valid &&
+                report.ruleValidation.errors.length === 0 &&
+                uReasons.every((r) => /geo|location/i.test(r));
+
               if (uStatus === 'VALIDATED') {
                 lifecycleStatus = 'APPROVED';
               } else if (uStatus === 'EXPIRED') {
                 lifecycleStatus = 'EXPIRED';
               } else if (uStatus === 'INVALID') {
                 lifecycleStatus = 'REJECTED';
+              } else if (onlyGeoPending) {
+                // Geocoding runs after scraping — don't send clean offers to manual review
+                // solely because coordinates haven't been resolved yet.
+                const quality = decideOfferQuality({
+                  ruleValid: report.ruleValidation.valid,
+                  ruleErrorCount: report.ruleValidation.errors.length,
+                  ruleWarningCount: report.ruleValidation.warnings.length,
+                  llmScore: report.llmValidation?.extractionScore ?? null,
+                  llmValid: report.llmValidation?.isValidOffer ?? null,
+                  llmStatus: report.llmValidation ? 'validated' : null,
+                });
+                lifecycleStatus =
+                  quality === 'AUTO_APPROVE' ? 'APPROVED' : quality === 'REJECT' ? 'REJECTED' : 'REVIEW_REQUIRED';
               } else {
                 lifecycleStatus = 'REVIEW_REQUIRED';
               }

@@ -326,9 +326,39 @@ export async function upsertOffer(
     }
 
     if (existing.content_hash === offer.contentHash) {
-      // Image bytes have their own version. A newly verified or changed image
-      // must still enter the candidate workflow even when business text is
-      // unchanged; otherwise legacy offers could never be safely backfilled.
+      // Image bytes have their own version.
+      // First-time image verification backfill on an already-stored offer with unchanged
+      // business content shouldn't flood the review queue — persist the verified image
+      // metadata directly and treat the offer as UNCHANGED.
+      if (offer.verifiedImage && !existing.image_content_hash) {
+        await client.query(
+          `UPDATE offers
+           SET image_url = COALESCE(image_url, $2),
+               image_storage_key = $3,
+               image_content_hash = $4,
+               image_mime_type = $5,
+               image_size_bytes = $6,
+               image_width = $7,
+               image_height = $8,
+               image_verified_at = $9,
+               image_verification_status = 'VERIFIED',
+               updated_at = NOW()
+           WHERE id = $1`,
+          [
+            existing.id,
+            offer.verifiedImage.sourceUrl,
+            offer.verifiedImage.storageKey,
+            offer.verifiedImage.contentHash,
+            offer.verifiedImage.mimeType,
+            offer.verifiedImage.sizeBytes,
+            offer.verifiedImage.width ?? null,
+            offer.verifiedImage.height ?? null,
+            offer.verifiedImage.verifiedAt,
+          ],
+        );
+        return { id: existing.id, isNew: false, isChanged: false, isUnchanged: true, status: 'UNCHANGED', staged: false };
+      }
+      // If an already-verified image actually changed bytes, stage it for review.
       if (offer.verifiedImage && existing.image_content_hash !== offer.verifiedImage.contentHash) {
         await client.query(
           `UPDATE offers
