@@ -333,15 +333,12 @@ export async function upsertOffer(
       if (offer.verifiedImage && !existing.image_content_hash) {
         await client.query(
           `UPDATE offers
-           SET image_url = COALESCE(image_url, $2),
+           SET image_source_url = COALESCE(image_source_url, $2),
+               image_url = COALESCE(image_url, $2),
                image_storage_key = $3,
                image_content_hash = $4,
                image_mime_type = $5,
                image_size_bytes = $6,
-               image_width = $7,
-               image_height = $8,
-               image_verified_at = $9,
-               image_verification_status = 'VERIFIED',
                updated_at = NOW()
            WHERE id = $1`,
           [
@@ -351,9 +348,6 @@ export async function upsertOffer(
             offer.verifiedImage.contentHash,
             offer.verifiedImage.mimeType,
             offer.verifiedImage.sizeBytes,
-            offer.verifiedImage.width ?? null,
-            offer.verifiedImage.height ?? null,
-            offer.verifiedImage.verifiedAt,
           ],
         );
         return { id: existing.id, isNew: false, isChanged: false, isUnchanged: true, status: 'UNCHANGED', staged: false };

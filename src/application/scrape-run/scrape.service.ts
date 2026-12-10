@@ -421,35 +421,31 @@ export async function scrapeBank(bankName: BankName, opts: CliOptions): Promise<
       try {
         const imgRows = await pool.query<{
           unique_id: string;
-          image_url: string;
+          image_source_url: string | null;
+          image_url: string | null;
           image_storage_key: string;
           image_content_hash: string;
-          image_mime_type: string;
-          image_size_bytes: number;
-          image_width: number | null;
-          image_height: number | null;
-          image_verified_at: Date | string | null;
+          image_mime_type: string | null;
+          image_size_bytes: number | null;
         }>(
-          `SELECT unique_id, image_url, image_storage_key, image_content_hash,
-                  image_mime_type, image_size_bytes, image_width, image_height, image_verified_at
+          `SELECT unique_id, image_source_url, image_url, image_storage_key, image_content_hash,
+                  image_mime_type, image_size_bytes
            FROM offers
            WHERE LOWER(bank) = LOWER($1)
-             AND image_verification_status = 'VERIFIED'
-             AND image_url IS NOT NULL
              AND image_storage_key IS NOT NULL
              AND image_content_hash IS NOT NULL`,
           [bankName],
         );
         for (const r of imgRows.rows) {
+          const srcUrl = r.image_source_url || r.image_url;
+          if (!srcUrl) continue;
           verifiedImagesByUniqueId.set(r.unique_id, {
-            sourceUrl: r.image_url,
+            sourceUrl: srcUrl,
             storageKey: r.image_storage_key,
             contentHash: r.image_content_hash,
             mimeType: (r.image_mime_type || 'image/jpeg') as 'image/jpeg' | 'image/png' | 'image/gif' | 'image/webp',
             sizeBytes: Number(r.image_size_bytes) || 0,
-            width: r.image_width ?? undefined,
-            height: r.image_height ?? undefined,
-            verifiedAt: r.image_verified_at ? new Date(r.image_verified_at).toISOString() : new Date().toISOString(),
+            verifiedAt: new Date().toISOString(),
           });
         }
       } catch (e) {
