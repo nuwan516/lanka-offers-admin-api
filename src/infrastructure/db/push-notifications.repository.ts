@@ -210,29 +210,54 @@ export class PushNotificationsRepository {
     return result.rows.map(mapNotification);
   }
 
-  /** Tokens matching audience topics (for multicast fallback / audit). */
+  /** Tokens matching audience topics (optionally filtered by platform). */
   public async listTokensForAudience(
     audienceType: NotificationAudienceType,
-    audienceValues: string[]
+    audienceValues: string[],
+    platform?: 'web' | 'android' | 'ios'
   ): Promise<string[]> {
     if (audienceType === 'all') {
-      const result = await pool.query<{ fcm_token: string }>(
-        `SELECT fcm_token FROM device_tokens ORDER BY last_seen_at DESC LIMIT 500`
-      );
+      const result = platform
+        ? await pool.query<{ fcm_token: string }>(
+            `SELECT fcm_token FROM device_tokens WHERE platform = $1 ORDER BY last_seen_at DESC LIMIT 500`,
+            [platform]
+          )
+        : await pool.query<{ fcm_token: string }>(
+            `SELECT fcm_token FROM device_tokens ORDER BY last_seen_at DESC LIMIT 500`
+          );
       return result.rows.map((r) => r.fcm_token);
     }
     const prefix = audienceType === 'banks' ? 'bank_' : 'category_';
     const topics = audienceValues.map((v) => `${prefix}${v.toLowerCase()}`);
-    const result = await pool.query<{ fcm_token: string }>(
-      `SELECT fcm_token
-       FROM device_tokens
-       WHERE topics && $1::TEXT[]
-          OR 'audience_all' = ANY(topics)
-       ORDER BY last_seen_at DESC
-       LIMIT 500`,
-      [topics]
-    );
+    if (topics.length === 0) return [];
+    const result = platform
+      ? await pool.query<{ fcm_token: string }>(
+          `SELECT fcm_token
+           FROM device_tokens
+           WHERE platform = $2 AND topics && $1::TEXT[]
+           ORDER BY last_seen_at DESC
+           LIMIT 500`,
+          [topics, platform]
+        )
+      : await pool.query<{ fcm_token: string }>(
+          `SELECT fcm_token
+           FROM device_tokens
+           WHERE topics && $1::TEXT[]
+           ORDER BY last_seen_at DESC
+           LIMIT 500`,
+          [topics]
+        );
     return result.rows.map((r) => r.fcm_token);
+  }
+
+  /** Remove stale/unregistered FCM tokens reported by Firebase. */
+  public async deleteTokens(tokens: string[]): Promise<number> {
+    if (tokens.length === 0) return 0;
+    const result = await pool.query(
+      `DELETE FROM device_tokens WHERE fcm_token = ANY($1::TEXT[])`,
+      [tokens]
+    );
+    return result.rowCount ?? 0;
   }
 }
 

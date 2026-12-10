@@ -59,16 +59,19 @@ export async function sendPushNotification(notification: PushNotification): Prom
       messageIds.push(messageId);
     }
 
-    // Also multicast to matching registered tokens (covers devices not yet on topics).
-    const tokens = await pushNotificationsRepository.listTokensForAudience(
+    // Multicast only to web tokens (Android/iOS already subscribe to FCM topics on device,
+    // so multicasting to mobile tokens as well caused duplicate delivery).
+    const webTokens = await pushNotificationsRepository.listTokensForAudience(
       notification.audienceType,
-      notification.audienceValues
+      notification.audienceValues,
+      'web'
     );
-    if (tokens.length > 0) {
+    const invalidTokens: string[] = [];
+    if (webTokens.length > 0) {
       const chunkSize = 500;
-      for (let i = 0; i < tokens.length; i += chunkSize) {
-        const chunk = tokens.slice(i, i + chunkSize);
-        await messaging.sendEachForMulticast({
+      for (let i = 0; i < webTokens.length; i += chunkSize) {
+        const chunk = webTokens.slice(i, i + chunkSize);
+        const batchRes = await messaging.sendEachForMulticast({
           tokens: chunk,
           notification: {
             title: notification.title,
@@ -77,6 +80,20 @@ export async function sendPushNotification(notification: PushNotification): Prom
           },
           data,
         });
+        batchRes.responses.forEach((resp, idx) => {
+          if (!resp.success) {
+            const code = resp.error?.code;
+            if (
+              code === 'messaging/registration-token-not-registered' ||
+              code === 'messaging/invalid-registration-token'
+            ) {
+              invalidTokens.push(chunk[idx]);
+            }
+          }
+        });
+      }
+      if (invalidTokens.length > 0) {
+        await pushNotificationsRepository.deleteTokens(invalidTokens).catch(() => null);
       }
     }
 
@@ -84,7 +101,7 @@ export async function sendPushNotification(notification: PushNotification): Prom
       success: true,
       messageId: messageIds.join(',') || null,
       errorMessage: null,
-      tokenCount: tokens.length,
+      tokenCount: webTokens.length - invalidTokens.length,
     };
   } catch (err) {
     return {
