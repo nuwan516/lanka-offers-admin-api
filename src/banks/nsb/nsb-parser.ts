@@ -144,7 +144,14 @@ export function parseNSBOffer(raw: NSBRawOffer): Offer | null {
     detail?.promoPeriod ?? vision?.periodText,
     description,
   );
-  const parsedPeriods = parsePeriod(periodText, { defaultPeriodType: PeriodType.OFFER });
+  const uploadYear = extractWpUploadYear([
+    listing.thumbnailUrl,
+    ...(detail?.images ?? []),
+  ]);
+  const parsedPeriods = parsePeriod(periodText, {
+    defaultPeriodType: PeriodType.OFFER,
+    ...(uploadYear ? { fallbackYear: uploadYear } : {}),
+  });
   const validityPeriods: Validity[] =
     parsedPeriods.some((p) => p.validTo)
       ? parsedPeriods
@@ -209,6 +216,24 @@ function ensureAbsolute(url: string): string {
 function sourceIdFromUrl(url: string | null): string | null {
   if (!url) return null;
   return url.replace(/[?#].*$/, '').replace(/\/$/, '').split('/').filter(Boolean).at(-1) ?? null;
+}
+
+/**
+ * Extract the upload year from a WordPress media URL such as
+ * `https://www.nsb.lk/wp-content/uploads/2024/12/Card-011.jpg`.
+ * Used as `fallbackYear` when a flyer prints "23rd & 24th December" without a year,
+ * preventing 2024 seasonal flyers from being misparsed as the current year.
+ */
+export function extractWpUploadYear(urls: Array<string | null | undefined>): number | undefined {
+  for (const url of urls) {
+    if (!url) continue;
+    const match = url.match(/\/wp-content\/uploads\/(20\d{2})\/(?:0[1-9]|1[0-2])\//i);
+    if (match) {
+      const year = parseInt(match[1], 10);
+      if (year >= 2020 && year <= 2099) return year;
+    }
+  }
+  return undefined;
 }
 
 /**
