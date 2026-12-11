@@ -63,7 +63,7 @@ function detectVisionProvider(config?: ImageOfferExtractorConfig): {
       apiKey: config.apiKey,
       model:
         config.model ||
-        (config.provider === 'gemini' ? 'gemini-2.0-flash' : 'gpt-4o-mini'),
+        (config.provider === 'gemini' ? 'gemini-3.8-flash' : 'gpt-4o-mini'),
     };
   }
 
@@ -82,7 +82,7 @@ function detectVisionProvider(config?: ImageOfferExtractorConfig): {
     return {
       provider: 'gemini',
       apiKey: geminiKey,
-      model: process.env.VISION_LLM_MODEL || 'gemini-2.0-flash',
+      model: process.env.VISION_LLM_MODEL || process.env.GEMINI_MODEL || 'gemini-3.8-flash',
     };
   }
   if (openaiKey) {
