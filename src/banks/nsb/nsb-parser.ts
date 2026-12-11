@@ -5,15 +5,18 @@ import {
   Merchant,
   Offer,
   OfferDetails,
+  PeriodType,
+  RecurrenceType,
   TransactionRange,
+  Validity,
 } from '@/domain/offers';
 import { getAddressRejectPatterns } from '@/banks/bank-rules-loader';
-import { PeriodType } from '@/domain/offers';
 import { parsePeriod } from '@/parsing/period/period-engine';
 import { AddressEngine, formatPrimaryAddressLocation } from '@/parsing/address/address-engine';
 import { stableHash, stableOfferId } from '@/parsing/normalization/offer-normalizer';
 import { stripHtml } from '@/parsing/text/html';
 import { applyRegexRule, applyKeywordRule, applyTransactionRule } from '@/banks/bank-rules-loader';
+import type { VisionOfferExtraction } from '@/infrastructure/llm/image-offer-extractor';
 
 export interface NSBListItem {
   title: string;
@@ -31,6 +34,7 @@ export interface NSBDetailPage {
   images: string[];
   promoPeriod: string | null;
   fullText: string;
+  visionExtraction?: VisionOfferExtraction | null;
 }
 
 export interface NSBRawOffer {
@@ -52,14 +56,25 @@ export function parseNSBOffer(raw: NSBRawOffer): Offer | null {
   const title = stripHtml(detail?.title || listing.title || '').trim();
   if (!title) return null;
 
-  const bodyParts = [listing.excerpt, ...(detail?.paragraphs ?? []), ...(detail?.listItems ?? [])];
-  const description = stripHtml(bodyParts.filter(Boolean).join('\n'));
+  const vision = detail?.visionExtraction ?? null;
+  const htmlBodyParts = [listing.excerpt, ...(detail?.paragraphs ?? []), ...(detail?.listItems ?? [])]
+    .map((p) => p?.trim() ?? '')
+    .filter((p) => p.length > 0 && !/^\.{2,}$/.test(p));
+
+  if (vision?.rawText) {
+    htmlBodyParts.push(vision.rawText);
+  }
+  const description = stripHtml(htmlBodyParts.join('\n')) || stripHtml(listing.excerpt || '');
   // Card type/network is often only stated in the marketing headline
   // ("... with your NSB Mastercard Debit Card!"), never in the body prose.
   const cardText = `${title} ${description}`;
 
   const merchantName = extractMerchantName(title, description);
-  const addresses = addressEngine.extract(description, merchantName, title);
+  const extractedAddresses = addressEngine.extract(description, merchantName, title);
+  const addresses =
+    extractedAddresses.length > 0
+      ? extractedAddresses
+      : (vision?.locations ?? []);
 
   const image = listing.thumbnailUrl || detail?.images?.[0] || null;
   const logo: ImageInfo | null = image ? { url: ensureAbsolute(image), alt: title, type: 'logo' } : null;
@@ -86,35 +101,74 @@ export function parseNSBOffer(raw: NSBRawOffer): Offer | null {
     rawOffer: { ...listing, ...(detail ?? {}) } as Record<string, unknown>,
   };
 
-  const isUpTo = /\b(?:up\s*to|upto)\s+\d+%/i.test(cardText);
+  const isUpTo = /\b(?:up\s*to|upto)\s+\d+%/i.test(cardText) || Boolean(vision?.isUpTo);
   const discountRaw = applyRegexRule('nsb', 'discount_pct', cardText, /(\d+(?:\.\d+)?)\s*%/, ruleContext);
+  const parsedDiscount = discountRaw ? parseFloat(discountRaw) : (vision?.discountPercentage ?? null);
+  const mergedCardTypes = [...new Set([
+    ...extractCardTypes(cardText),
+    ...(vision?.cardTypes ?? []),
+  ])];
+  const mergedTerms = [...new Set([
+    ...(detail?.listItems ?? []),
+    ...(vision?.terms ?? []),
+  ])];
+
   const offer: OfferDetails = {
     description,
-    discountPercentage: discountRaw ? parseFloat(discountRaw) : null,
-    applicableCards: extractCardTypes(cardText),
+    discountPercentage: parsedDiscount,
+    applicableCards: mergedCardTypes,
     bookingRequired: applyKeywordRule('nsb', 'booking_required', description, /booking|reservation/i, ruleContext),
     restrictions: [
       ...extractRestrictions(description),
       ...(isUpTo ? ['Discount is "up to" the stated percentage, may vary by item/venue'] : []),
     ],
     specialConditions: [],
-    generalTerms: detail?.listItems ?? [],
+    generalTerms: mergedTerms,
   };
 
   const cardEligibility: CardEligibility = {
     includedCards: [],
     excludedCards: [],
-    cardTypes: [
+    cardTypes: [...new Set([
       ...(applyKeywordRule('nsb', 'card_types', cardText, /credit/i, ruleContext) ? ['Credit Card'] : []),
       ...(/debit/i.test(cardText) ? ['Debit Card'] : []),
-    ],
-    networks: extractNetworks(cardText),
+      ...(vision?.cardTypes ?? []),
+    ])],
+    networks: [...new Set([...extractNetworks(cardText), ...(vision?.networks ?? [])])],
     restrictions: [],
   };
 
   // Prefer a short validity phrase — feeding the whole T&C blob into
   // parsePeriod often loses "valid only on <date>" amid hours/noise.
-  const periodText = extractNsbPeriodText(detail?.promoPeriod, description);
+  const periodText = extractNsbPeriodText(
+    detail?.promoPeriod ?? vision?.periodText,
+    description,
+  );
+  const parsedPeriods = parsePeriod(periodText, { defaultPeriodType: PeriodType.OFFER });
+  const validityPeriods: Validity[] =
+    parsedPeriods.some((p) => p.validTo)
+      ? parsedPeriods
+      : vision?.validTo || vision?.validFrom
+        ? [
+            {
+              validFrom: vision.validFrom,
+              validTo: vision.validTo,
+              periodType: PeriodType.OFFER,
+              rawPeriodText: vision.periodText ?? `${vision.validFrom ?? ''} - ${vision.validTo ?? ''}`.trim(),
+              recurrenceType: RecurrenceType.DAILY,
+              recurrenceDays: null,
+              timeWindow: null,
+              exclusionDays: null,
+              blackoutPeriods: null,
+              exclusionNotes: null,
+            },
+          ]
+        : parsedPeriods;
+
+  const txRange = extractTransactionRange(description, ruleContext);
+  if (txRange.min === null && vision?.minSpend) {
+    txRange.min = vision.minSpend;
+  }
 
   const sourceId = sourceIdFromUrl(listing.detailUrl) ?? stableHash(['nsb', title, description]);
 
@@ -139,10 +193,10 @@ export function parseNSBOffer(raw: NSBRawOffer): Offer | null {
     merchant,
     offer,
     installmentPlans: extractInstallmentPlans(description),
-    transactionRange: extractTransactionRange(description, ruleContext),
+    transactionRange: txRange,
     cardEligibility,
     images: { logo, gallery: [], images: logo ? [logo] : [] },
-    validityPeriods: parsePeriod(periodText, { defaultPeriodType: PeriodType.OFFER }),
+    validityPeriods,
     contentHash: stableHash(['nsb', title, description], 64),
     rawHtml: detail?.fullText || description,
   };

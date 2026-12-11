@@ -1,9 +1,44 @@
 import * as cheerio from 'cheerio';
 import { BankCategory } from '@/config/banks';
 import { HttpClient } from '@/infrastructure/http/http-client';
+import { ImageOfferExtractor, VisionOfferExtraction } from '@/infrastructure/llm/image-offer-extractor';
 import { NSBDetailPage, NSBListItem, NSBRawOffer } from './nsb-parser';
 
 const BASE_URL = 'https://www.nsb.lk';
+
+const GENERIC_BANNER_RE = /banner-nsb-media-center|logo|placeholder/i;
+
+export interface VisionExtractorLike {
+  readonly isConfigured: boolean;
+  extractFromUrl(imageUrl: string, titleHint?: string): Promise<VisionOfferExtraction | null>;
+}
+
+/**
+ * Returns true when an NSB detail page has little/no text (e.g. only "..." or a poster image)
+ * or lacks any recognizable validity period text — the exact cases where the offer terms and
+ * dates live inside the promotional image.
+ */
+export function isSparseNsbDetail(detail: NSBDetailPage | null, excerpt = ''): boolean {
+  const combinedText = [
+    excerpt,
+    ...(detail?.paragraphs ?? []),
+    ...(detail?.listItems ?? []),
+    detail?.fullText ?? '',
+  ]
+    .join(' ')
+    .replace(/\.{2,}/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (combinedText.length < 40) return true;
+  if (detail?.promoPeriod && detail.promoPeriod.trim().length > 0) return false;
+
+  const hasDateHint =
+    /\b(?:valid|promo|offer\s+period|duration|until|till|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|\d{4})\b/i.test(
+      combinedText,
+    );
+  return !hasDateHint;
+}
 
 /**
  * NSB Bank promotions — WordPress site, listing at /category/card-offers/
@@ -11,11 +46,16 @@ const BASE_URL = 'https://www.nsb.lk';
  * against the selectors this fetcher uses.
  */
 export class NSBFetcher {
+  private readonly visionExtractor: VisionExtractorLike;
+
   constructor(
     private readonly http: HttpClient,
     private readonly fetchDetails = true,
     private readonly maxPages = 30,
-  ) {}
+    visionExtractor?: VisionExtractorLike,
+  ) {
+    this.visionExtractor = visionExtractor ?? new ImageOfferExtractor();
+  }
 
   async fetchList(category: BankCategory): Promise<NSBListItem[]> {
     const items: NSBListItem[] = [];
@@ -52,7 +92,28 @@ export class NSBFetcher {
 
     try {
       const { data: html } = await this.http.getHTML(item.detailUrl);
-      return { listing: item, detail: this.parseDetailPage(html) };
+      const detail = this.parseDetailPage(html);
+
+      const visionEnabled = process.env.NSB_VISION_OCR_ENABLED !== 'false';
+      const posterImage = detail.images[0] || item.thumbnailUrl;
+
+      if (
+        visionEnabled &&
+        this.visionExtractor.isConfigured &&
+        posterImage &&
+        !GENERIC_BANNER_RE.test(posterImage) &&
+        isSparseNsbDetail(detail, item.excerpt)
+      ) {
+        const visionExtraction = await this.visionExtractor.extractFromUrl(
+          ensureAbsolute(posterImage),
+          detail.title || item.title,
+        );
+        if (visionExtraction) {
+          detail.visionExtraction = visionExtraction;
+        }
+      }
+
+      return { listing: item, detail };
     } catch {
       return { listing: item, detail: null };
     }
@@ -98,11 +159,19 @@ export class NSBFetcher {
         .filter(Boolean),
     )];
 
-    const images: string[] = [];
-    content.find('img').each((_, img) => {
-      const src = $(img).attr('src');
-      if (src) images.push(ensureAbsolute(src));
-    });
+    const imageSet = new Set<string>();
+    const addImage = (src?: string | null) => {
+      const trimmed = src?.trim();
+      if (!trimmed || GENERIC_BANNER_RE.test(trimmed)) return;
+      imageSet.add(ensureAbsolute(trimmed));
+    };
+
+    content.find('img').each((_, img) => addImage($(img).attr('src')));
+    item.find('.media-center-img img').each((_, img) => addImage($(img).attr('src')));
+    $('article img, .wp-post-image').each((_, img) => addImage($(img).attr('src')));
+    addImage($('meta[property="og:image"]').attr('content'));
+
+    const images = [...imageSet];
 
     const fullText = content.text().replace(/\s+/g, ' ').trim();
     // Label varies: "Promo period –", "Offer Period –", "Promo Period:",
