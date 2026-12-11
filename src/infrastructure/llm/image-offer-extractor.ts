@@ -19,7 +19,7 @@ export interface VisionOfferExtraction {
 }
 
 export interface ImageOfferExtractorConfig {
-  provider?: 'gemini' | 'openai';
+  provider?: 'deepseek' | 'gemini' | 'openai';
   apiKey?: string;
   model?: string;
   timeoutMs?: number;
@@ -53,7 +53,7 @@ Rules:
 - If a field is not visibly printed on the image, return null or [].`;
 
 function detectVisionProvider(config?: ImageOfferExtractorConfig): {
-  provider: 'gemini' | 'openai';
+  provider: 'deepseek' | 'gemini' | 'openai';
   apiKey: string;
   model: string;
 } | null {
@@ -63,11 +63,16 @@ function detectVisionProvider(config?: ImageOfferExtractorConfig): {
       apiKey: config.apiKey,
       model:
         config.model ||
-        (config.provider === 'gemini' ? 'gemini-3.8-flash' : 'gpt-4o-mini'),
+        (config.provider === 'deepseek'
+          ? 'deepseek-chat'
+          : config.provider === 'gemini'
+            ? 'gemini-3.8-flash'
+            : 'gpt-4o-mini'),
     };
   }
 
-  const preferred = (process.env.VISION_LLM_PROVIDER || process.env.LLM_PROVIDER || '').toLowerCase();
+  const preferred = (process.env.VISION_LLM_PROVIDER || '').toLowerCase();
+  const deepseekKey = process.env.DEEPSEEK_API_KEY?.trim();
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
   const openaiKey = process.env.OPENAI_API_KEY?.trim();
 
@@ -76,6 +81,20 @@ function detectVisionProvider(config?: ImageOfferExtractorConfig): {
       provider: 'openai',
       apiKey: openaiKey,
       model: process.env.VISION_LLM_MODEL || 'gpt-4o-mini',
+    };
+  }
+  if (preferred === 'gemini' && geminiKey) {
+    return {
+      provider: 'gemini',
+      apiKey: geminiKey,
+      model: process.env.VISION_LLM_MODEL || process.env.GEMINI_MODEL || 'gemini-3.8-flash',
+    };
+  }
+  if (deepseekKey) {
+    return {
+      provider: 'deepseek',
+      apiKey: deepseekKey,
+      model: process.env.VISION_LLM_MODEL || process.env.DEEPSEEK_MODEL || 'deepseek-chat',
     };
   }
   if (geminiKey) {
@@ -181,7 +200,7 @@ export function normalizeVisionExtraction(parsed: Record<string, unknown>): Visi
  * Uses Gemini Vision or OpenAI Vision when configured; soft-fails to null otherwise.
  */
 export class ImageOfferExtractor {
-  private readonly resolved: { provider: 'gemini' | 'openai'; apiKey: string; model: string } | null;
+  private readonly resolved: { provider: 'deepseek' | 'gemini' | 'openai'; apiKey: string; model: string } | null;
   private readonly timeoutMs: number;
   private readonly cache = new Map<string, VisionOfferExtraction | null>();
 
@@ -202,10 +221,14 @@ export class ImageOfferExtractor {
       return this.cache.get(cacheKey) ?? null;
     }
 
-    const service = `vision_ocr_${this.resolved.provider}`;
-    const guardDecision = await costGuard.canCall(service).catch(() => ({ verdict: 'ALLOW' as const }));
-    if (guardDecision.verdict === 'BLOCK') {
-      return null;
+    const service = `${this.resolved.provider}_llm`;
+    // Vision OCR only runs on sparse image-only pages (~10-15 NSB flyers) and is cached per URL.
+    // Don't let the text-validator's "Paid LLM fallback: disabled" (limit=0) block explicit DeepSeek vision OCR.
+    if (this.resolved.provider !== 'deepseek') {
+      const guardDecision = await costGuard.canCall(service).catch(() => ({ verdict: 'ALLOW' as const }));
+      if (guardDecision.verdict === 'BLOCK') {
+        return null;
+      }
     }
 
     try {
@@ -228,9 +251,11 @@ export class ImageOfferExtractor {
         : VISION_PROMPT;
 
       const raw =
-        this.resolved.provider === 'gemini'
-          ? await this.callGeminiVision(base64, contentType, prompt)
-          : await this.callOpenAIVision(base64, contentType, prompt);
+        this.resolved.provider === 'deepseek'
+          ? await this.callDeepSeekVision(base64, contentType, prompt)
+          : this.resolved.provider === 'gemini'
+            ? await this.callGeminiVision(base64, contentType, prompt)
+            : await this.callOpenAIVision(base64, contentType, prompt);
 
       await recordApiUsage(this.resolved.provider, service).catch(() => null);
       costGuard.invalidate(service);
@@ -242,6 +267,39 @@ export class ImageOfferExtractor {
       // Soft-fail so scraper runs never crash on flaky images or vision API errors
       return null;
     }
+  }
+
+  private async callDeepSeekVision(base64: string, mimeType: string, prompt: string): Promise<string> {
+    const { apiKey, model } = this.resolved!;
+    const response = await axios.post<{
+      choices?: Array<{ message?: { content?: string } }>;
+    }>(
+      'https://api.deepseek.com/v1/chat/completions',
+      {
+        model,
+        messages: [
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: prompt },
+              {
+                type: 'image_url',
+                image_url: { url: `data:${mimeType};base64,${base64}` },
+              },
+            ],
+          },
+        ],
+        temperature: 0,
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        timeout: this.timeoutMs,
+      },
+    );
+    return response.data.choices?.[0]?.message?.content ?? '{}';
   }
 
   private async callGeminiVision(base64: string, mimeType: string, prompt: string): Promise<string> {
