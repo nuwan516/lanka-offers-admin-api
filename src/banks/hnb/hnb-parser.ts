@@ -60,7 +60,7 @@ export function parseHNBDetail(
     const plainText = stripHtml(content);
 
     // 1. Merchant info
-    const merchant = extractMerchant(plainText, title);
+    const merchant = extractMerchant(plainText, title, content);
 
     // 1.5 Rule evaluation context for runtime dynamic rules (source_path, category, sourceType)
     const ruleContext = {
@@ -128,7 +128,18 @@ export function parseHNBDetail(
 
 // ─── Private extraction helpers ──────────────────────
 
-function extractMerchant(plainText: string, title: string): Merchant {
+function extractHtmlListLocations(rawHtml: string): string | null {
+    if (!rawHtml) return null;
+    const match = rawHtml.match(/Locations?\s*:[\s\S]{0,80}?<ul\b[^>]*>([\s\S]*?)<\/ul>/i);
+    if (!match) return null;
+    const items = [...match[1].matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)]
+        .map((m) => stripHtml(m[1]).replace(/^[\s•\-*]+/, '').trim())
+        .filter((s) => s.length > 0);
+    if (items.length === 0) return null;
+    return items.join(', ');
+}
+
+function extractMerchant(plainText: string, title: string, rawHtml = ''): Merchant {
     let name = title;
     // Look for explicit Merchant: block (require General Terms so we don't truncate on e.g. "General Corporation")
     const merchantMatch = plainText.match(/Merchant\s*:\s*([^\n]+?)(?=\s*(?:Offer|Period|Eligibility|Contact|Location|Special|General\s+Terms|$))/i);
@@ -152,20 +163,22 @@ function extractMerchant(plainText: string, title: string): Merchant {
     const email = extractEmails(plainText);
     const website = extractWebsite(plainText);
 
-    let location: string | null = null;
-    const locMatch = plainText.match(
-        /Locations?\s*:\s*([^\n]+?)(?=\s*(?:Eligibility\s*:|Website\s*:|Specia\w*\s+Terms|Terms\s*(?:&|and)\s*Conditions|Special|General\s+Terms|HNB\s+INSTALLMENT|Additional|Contact\s*:|Period\s*:|Offer\s*:|Card\s*Type\s*:|$))/i,
-    );
-    if (locMatch) {
-        location = locMatch[1]
-            .trim()
-            .replace(/^[\s\u200B\uFEFF]+|[\s\u200B\uFEFF]+$/g, '')
-            .replace(/\s*(?:Eligibility|Website|Specia\w*\s+Terms|HNB\s+INSTALLMENT|General\s+Terms|Terms\s*(?:&|and)\s*Conditions)\s*:?.*$/i, '')
-            .trim() || null;
-    } else if (addresses.length > 0) {
-        const addrCandidate = formatPrimaryAddressLocation(addresses);
-        if (addrCandidate && addrCandidate.toLowerCase() !== name.toLowerCase() && addrCandidate.toLowerCase() !== title.toLowerCase()) {
-            location = addrCandidate;
+    let location: string | null = extractHtmlListLocations(rawHtml);
+    if (!location) {
+        const locMatch = plainText.match(
+            /Locations?\s*:\s*([^\n]+?)(?=\s*(?:Eligibility\s*:|Website\s*:|Specia\w*\s+Terms|Terms\s*(?:&|and)\s*Conditions|Special|General\s+Terms|HNB\s+INSTALLMENT|Additional|Contact\s*:|Period\s*:|Offer\s*:|Card\s*Type\s*:|$))/i,
+        );
+        if (locMatch) {
+            location = locMatch[1]
+                .trim()
+                .replace(/^[\s\u200B\uFEFF]+|[\s\u200B\uFEFF]+$/g, '')
+                .replace(/\s*(?:Eligibility|Website|Specia\w*\s+Terms|HNB\s+INSTALLMENT|General\s+Terms|Terms\s*(?:&|and)\s*Conditions)\s*:?.*$/i, '')
+                .trim() || null;
+        } else if (addresses.length > 0) {
+            const addrCandidate = formatPrimaryAddressLocation(addresses);
+            if (addrCandidate && addrCandidate.toLowerCase() !== name.toLowerCase() && addrCandidate.toLowerCase() !== title.toLowerCase()) {
+                location = addrCandidate;
+            }
         }
     }
 
