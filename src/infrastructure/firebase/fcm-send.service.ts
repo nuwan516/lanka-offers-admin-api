@@ -10,14 +10,48 @@ export interface FcmSendResult {
   tokenCount: number;
 }
 
+function extractOfferId(deepLink: string | null): string {
+  if (!deepLink) return '';
+  const match = deepLink.match(/^\/offers?\/([^/?#]+)/i);
+  return match ? match[1] : '';
+}
+
+function buildWebPushConfig(notification: PushNotification, data: Record<string, string>) {
+  const siteBase = (process.env.PUBLIC_WEB_URL || 'https://lankaoffers.lk').replace(/\/$/, '');
+  const link = notification.deepLink
+    ? notification.deepLink.startsWith('http')
+      ? notification.deepLink
+      : `${siteBase}${notification.deepLink.startsWith('/') ? '' : '/'}${notification.deepLink}`
+    : siteBase;
+
+  return {
+    headers: {
+      Urgency: 'high',
+      ...(notification.imageUrl ? { image: notification.imageUrl } : {}),
+    },
+    notification: {
+      title: notification.title,
+      body: notification.body,
+      icon: '/logo.svg',
+      badge: '/logo.svg',
+      ...(notification.imageUrl ? { image: notification.imageUrl } : {}),
+      data,
+    },
+    fcmOptions: { link },
+  };
+}
+
 /**
  * Send a push notification via FCM topics (preferred) with token multicast fallback.
  */
 export async function sendPushNotification(notification: PushNotification): Promise<FcmSendResult> {
   const topics = topicsForAudience(notification.audienceType, notification.audienceValues);
+  const offerId = extractOfferId(notification.deepLink);
   const data: Record<string, string> = {
     notificationId: notification.id,
     deepLink: notification.deepLink ?? '',
+    ...(offerId ? { offerId } : {}),
+    ...(notification.imageUrl ? { imageUrl: notification.imageUrl } : {}),
   };
 
   if (process.env.FIREBASE_ADMIN_MOCK === 'true' || !isFirebaseAdminConfigured()) {
@@ -39,6 +73,24 @@ export async function sendPushNotification(notification: PushNotification): Prom
   }
 
   const messaging = getMessagingClient();
+  const androidConfig = {
+    priority: 'high' as const,
+    notification: {
+      channelId: 'lanka_offers_default',
+      clickAction: 'FLUTTER_NOTIFICATION_CLICK',
+      ...(notification.imageUrl ? { imageUrl: notification.imageUrl } : {}),
+    },
+  };
+  const apnsConfig = {
+    payload: {
+      aps: {
+        'mutable-content': 1,
+        sound: 'default',
+      },
+    },
+    ...(notification.imageUrl ? { fcmOptions: { imageUrl: notification.imageUrl } } : {}),
+  };
+  const webpushConfig = buildWebPushConfig(notification, data);
 
   try {
     // Topic send: one message per topic (banks/categories may have multiple).
@@ -52,9 +104,9 @@ export async function sendPushNotification(notification: PushNotification): Prom
           ...(notification.imageUrl ? { imageUrl: notification.imageUrl } : {}),
         },
         data,
-        webpush: notification.imageUrl
-          ? { headers: { image: notification.imageUrl } }
-          : undefined,
+        android: androidConfig,
+        apns: apnsConfig,
+        webpush: webpushConfig,
       });
       messageIds.push(messageId);
     }
@@ -79,6 +131,7 @@ export async function sendPushNotification(notification: PushNotification): Prom
             ...(notification.imageUrl ? { imageUrl: notification.imageUrl } : {}),
           },
           data,
+          webpush: webpushConfig,
         });
         batchRes.responses.forEach((resp, idx) => {
           if (!resp.success) {
