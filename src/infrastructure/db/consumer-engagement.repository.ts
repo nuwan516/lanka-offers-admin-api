@@ -31,6 +31,8 @@ interface BannerRow {
   featured_mode: FeaturedMode | null;
   featured_offer_ids: string[] | null;
   featured_limit: number;
+  background_color: string | null;
+  text_color: string | null;
   created_at: Date | string;
   updated_at: Date | string;
 }
@@ -73,6 +75,8 @@ function mapBanner(row: BannerRow): ConsumerBanner {
     featuredMode: row.featured_mode,
     featuredOfferIds: row.featured_offer_ids ?? [],
     featuredLimit: row.featured_limit ?? 5,
+    backgroundColor: row.background_color ?? null,
+    textColor: row.text_color ?? null,
     createdAt: toIso(row.created_at) ?? new Date(0).toISOString(),
     updatedAt: toIso(row.updated_at) ?? new Date(0).toISOString(),
   };
@@ -127,13 +131,16 @@ export class ConsumerEngagementRepository {
   public async createBanner(input: CreateBannerInput): Promise<ConsumerBanner> {
     const bannerType = input.bannerType ?? 'PROMOTIONAL';
     const featuredMode =
-      bannerType === 'FEATURED_OFFERS' ? (input.featuredMode ?? null) : (input.featuredMode ?? null);
+      bannerType === 'FEATURED_OFFERS' || bannerType === 'MIXED'
+        ? (input.featuredMode ?? null)
+        : (input.featuredMode ?? null);
     const result = await pool.query<BannerRow>(
       `INSERT INTO consumer_banners (
          title, subtitle, image_url, cta_text, cta_url, placement,
          active_from, active_to, priority, is_active, target_audience,
-         banner_type, badge_text, featured_mode, featured_offer_ids, featured_limit
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::UUID[],$16)
+         banner_type, badge_text, featured_mode, featured_offer_ids, featured_limit,
+         background_color, text_color
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15::UUID[],$16,$17,$18)
        RETURNING *`,
       [
         input.title,
@@ -152,6 +159,8 @@ export class ConsumerEngagementRepository {
         featuredMode,
         input.featuredOfferIds ?? [],
         input.featuredLimit ?? 5,
+        input.backgroundColor ?? null,
+        input.textColor ?? null,
       ]
     );
     return mapBanner(result.rows[0]);
@@ -176,6 +185,8 @@ export class ConsumerEngagementRepository {
          featured_mode      = CASE WHEN $23::BOOLEAN THEN $24 ELSE featured_mode END,
          featured_offer_ids = CASE WHEN $25::BOOLEAN THEN $26::UUID[] ELSE featured_offer_ids END,
          featured_limit     = COALESCE($27, featured_limit),
+         background_color   = CASE WHEN $28::BOOLEAN THEN $29 ELSE background_color END,
+         text_color         = CASE WHEN $30::BOOLEAN THEN $31 ELSE text_color END,
          updated_at         = NOW()
        WHERE id = $1
        RETURNING *`,
@@ -207,6 +218,10 @@ export class ConsumerEngagementRepository {
         input.featuredOfferIds !== undefined,
         input.featuredOfferIds ?? [],
         input.featuredLimit ?? null,
+        input.backgroundColor !== undefined,
+        input.backgroundColor ?? null,
+        input.textColor !== undefined,
+        input.textColor ?? null,
       ]
     );
     return result.rows[0] ? mapBanner(result.rows[0]) : null;

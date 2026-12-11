@@ -447,12 +447,14 @@ CREATE TABLE IF NOT EXISTS consumer_banners (
   priority         INTEGER NOT NULL DEFAULT 100,
   is_active        BOOLEAN NOT NULL DEFAULT FALSE,
   target_audience  TEXT,
-  -- Hero carousel: PROMOTIONAL image/CTA or FEATURED_OFFERS resolved at read time
+  -- Hero carousel: PROMOTIONAL image/CTA, FEATURED_OFFERS, or MIXED (promo slide + offers)
   banner_type      TEXT NOT NULL DEFAULT 'PROMOTIONAL',
   badge_text       TEXT,
   featured_mode    TEXT,
   featured_offer_ids UUID[] NOT NULL DEFAULT '{}',
   featured_limit   INTEGER NOT NULL DEFAULT 5,
+  background_color TEXT,
+  text_color       TEXT,
   created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT consumer_banners_placement_check CHECK (
@@ -469,17 +471,17 @@ CREATE TABLE IF NOT EXISTS consumer_banners (
     active_from IS NULL OR active_to IS NULL OR active_from <= active_to
   ),
   CONSTRAINT consumer_banners_banner_type_check CHECK (
-    banner_type IN ('PROMOTIONAL', 'FEATURED_OFFERS')
+    banner_type IN ('PROMOTIONAL', 'FEATURED_OFFERS', 'MIXED')
   ),
   CONSTRAINT consumer_banners_featured_mode_check CHECK (
     featured_mode IS NULL
-    OR featured_mode IN ('MANUAL', 'HIGHEST_DISCOUNT', 'RECENTLY_PUBLISHED')
+    OR featured_mode IN ('MANUAL', 'HIGHEST_DISCOUNT', 'RECENTLY_PUBLISHED', 'NEARBY')
   ),
   CONSTRAINT consumer_banners_featured_limit_check CHECK (
     featured_limit BETWEEN 1 AND 5
   ),
   CONSTRAINT consumer_banners_featured_requires_mode_check CHECK (
-    banner_type <> 'FEATURED_OFFERS' OR featured_mode IS NOT NULL
+    banner_type NOT IN ('FEATURED_OFFERS', 'MIXED') OR featured_mode IS NOT NULL
   )
 );
 CREATE INDEX IF NOT EXISTS idx_consumer_banners_public

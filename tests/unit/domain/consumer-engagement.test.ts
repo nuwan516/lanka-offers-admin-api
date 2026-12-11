@@ -114,6 +114,8 @@ describe('toPublicBanner', () => {
       featuredMode: null,
       featuredOfferIds: [],
       featuredLimit: 5,
+      backgroundColor: null,
+      textColor: null,
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-02T00:00:00.000Z',
     };
@@ -131,6 +133,8 @@ describe('toPublicBanner', () => {
       badgeText: 'Up to 50% OFF',
       featuredMode: null,
       featuredLimit: 5,
+      backgroundColor: null,
+      textColor: null,
     });
   });
 });

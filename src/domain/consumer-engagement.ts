@@ -14,11 +14,11 @@ export const BANNER_PLACEMENTS = [
 export type BannerPlacement = (typeof BANNER_PLACEMENTS)[number];
 
 /** Homepage hero slide kinds — extend later without a new table. */
-export const BANNER_TYPES = ['PROMOTIONAL', 'FEATURED_OFFERS'] as const;
+export const BANNER_TYPES = ['PROMOTIONAL', 'FEATURED_OFFERS', 'MIXED'] as const;
 export type BannerType = (typeof BANNER_TYPES)[number];
 
-/** How FEATURED_OFFERS banners pick offers at public read time. */
-export const FEATURED_MODES = ['MANUAL', 'HIGHEST_DISCOUNT', 'RECENTLY_PUBLISHED'] as const;
+/** How FEATURED_OFFERS / MIXED banners pick offers at public read time. */
+export const FEATURED_MODES = ['MANUAL', 'HIGHEST_DISCOUNT', 'RECENTLY_PUBLISHED', 'NEARBY'] as const;
 export type FeaturedMode = (typeof FEATURED_MODES)[number];
 
 /** Cap carousel expansion (promo + featured offer slides). */
@@ -68,6 +68,8 @@ export interface ConsumerBanner {
   featuredMode: FeaturedMode | null;
   featuredOfferIds: string[];
   featuredLimit: number;
+  backgroundColor: string | null;
+  textColor: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -87,6 +89,8 @@ export interface PublicBanner {
   badgeText: string | null;
   featuredMode: FeaturedMode | null;
   featuredLimit: number;
+  backgroundColor: string | null;
+  textColor: string | null;
 }
 
 export interface SubmitOfferPromptConfig {
@@ -166,5 +170,7 @@ export function toPublicBanner(banner: ConsumerBanner): PublicBanner {
     badgeText: banner.badgeText,
     featuredMode: banner.featuredMode,
     featuredLimit: banner.featuredLimit,
+    backgroundColor: banner.backgroundColor,
+    textColor: banner.textColor,
   };
 }

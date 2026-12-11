@@ -25,14 +25,29 @@ const uuidList = z
   .optional()
   .default([]);
 
+const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+
+const optionalHexColor = z
+  .union([z.string().trim().regex(HEX_COLOR_RE, 'Must be a valid hex color (e.g. #8f0a22)'), z.literal(''), z.null()])
+  .optional()
+  .transform((v) => (v === '' ? null : v));
+
+const patchNullableHexColor = z.preprocess(
+  (v) => (v === '' ? null : v),
+  z.union([z.string().trim().regex(HEX_COLOR_RE, 'Must be a valid hex color (e.g. #8f0a22)'), z.null()]).optional()
+);
+
 function refineFeaturedBanner<T extends {
   bannerType?: string;
   featuredMode?: string | null;
 }>(data: T, ctx: z.RefinementCtx) {
-  if (data.bannerType === 'FEATURED_OFFERS' && (data.featuredMode == null || data.featuredMode === '')) {
+  if (
+    (data.bannerType === 'FEATURED_OFFERS' || data.bannerType === 'MIXED') &&
+    (data.featuredMode == null || data.featuredMode === '')
+  ) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
-      message: 'featuredMode is required when bannerType is FEATURED_OFFERS',
+      message: `featuredMode is required when bannerType is ${data.bannerType}`,
       path: ['featuredMode'],
     });
   }
@@ -56,6 +71,8 @@ export const CreateBannerSchema = z
     featuredMode: z.enum(FEATURED_MODES).nullable().optional(),
     featuredOfferIds: uuidList,
     featuredLimit: z.number().int().min(1).max(5).optional().default(5),
+    backgroundColor: optionalHexColor,
+    textColor: optionalHexColor,
   })
   .superRefine(refineFeaturedBanner);
 
@@ -94,6 +111,8 @@ export const UpdateBannerSchema = z
     featuredMode: z.enum(FEATURED_MODES).nullable().optional(),
     featuredOfferIds: z.array(z.string().uuid()).max(20).optional(),
     featuredLimit: z.number().int().min(1).max(5).optional(),
+    backgroundColor: patchNullableHexColor,
+    textColor: patchNullableHexColor,
   })
   .superRefine(refineFeaturedBanner);
 
